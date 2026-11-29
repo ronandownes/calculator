@@ -54,6 +54,39 @@ function fitText(item){
    while(max>15&&el.scrollWidth>el.clientWidth+2){max*=.92;el.style.fontSize=Math.round(max)+"px";}
  }
 }
+// Decimal-place teaching: operate on the displayed decimal string, not the engine.
+let dp=6;
+try{const saved=localStorage.getItem("wc-round-dp");if(saved!==null&&/^[0-9]$/.test(saved))dp=Number(saved)}catch(_){}
+const teachingStyle=document.createElement("style");
+teachingStyle.textContent=".wc-round-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 12px 8px;font:13px system-ui;flex-wrap:wrap}.wc-round-controls button,.wc-round-controls select{font:inherit;background:transparent;color:#31465b;border:1px solid #c4cbc6;border-radius:7px;padding:4px 8px;cursor:pointer}.wc-round-controls button[aria-pressed=true]{background:#31465b;color:white}.wc-round-controls button:disabled{opacity:.35;cursor:default}.wc-round-lesson{font:600 clamp(16px,3vw,38px)/1.5 ui-monospace,monospace;text-align:right;overflow:auto;white-space:nowrap;flex:none;padding-bottom:3px}.wc-round-lesson .boundary{position:relative;display:inline-block;width:0}.wc-round-lesson .boundary:after{content:'↑';position:absolute;top:.9em;left:-.3em;font-size:.6em;color:#24634b}.wc-round-lesson .discard{opacity:.35}.wc-round-lesson .decider{font-weight:800;color:#24634b}.wc-round-lesson .approx{display:block;font-size:.85em;margin-top:.35em}.wc-round-lesson .why{display:block;font:12px system-ui;white-space:normal}";
+document.head.append(teachingStyle);
+function decimalParts(raw){
+ const m=raw.trim().replace(/−/g,"-").match(/^([+-]?)(\d+)(?:\.(\d*))?$/);
+ return m?{sign:m[1],whole:m[2],frac:m[3]||""}:null;
+}
+function showRounding(item){
+ const raw=item.result.textContent.trim(),parts=decimalParts(raw);
+ const visible=!item.menu.hidden?false:!!parts;
+ item.roundControls.hidden=!item.menu.hidden;
+ item.roundControls.style.display=item.menu.hidden?"":"none";
+ item.roundLesson.hidden=true;
+ item.result.style.display="";
+ item.roundControls.querySelectorAll("button").forEach(b=>{b.disabled=!visible;b.setAttribute("aria-pressed",String(b.dataset.round===item.roundStage))});
+ item.roundControls.querySelector("select").value=String(dp);
+ if(!visible||!item.roundStage)return;
+ const {sign,whole,frac}=parts,kept=frac.padEnd(dp,"0").slice(0,dp),discard=frac.slice(dp);
+ const base=sign+whole+(dp?"."+kept:"");
+ const add=discard.length>0&&Number(discard[0])>=5;
+ const units=BigInt(whole+kept)+(add?1n:0n);
+ const s=units.toString().padStart(dp+1,"0");
+ const rounded=(sign==="-"&&units!==0n?"-":"")+(dp?s.slice(0,-dp)+"."+s.slice(-dp):s);
+ const lesson=item.roundLesson;lesson.replaceChildren();
+ const span=(text,cls)=>{const el=document.createElement("span");el.textContent=text;if(cls)el.className=cls;lesson.append(el)};
+ span(base);if(discard){span("","boundary");span(discard[0],"decider");span(discard.slice(1),"discard")}
+ span(item.roundStage==="truncate"?base+(discard?"…":""):rounded,"approx");
+ if(item.roundStage==="round")span(add?"Increase the magnitude by one unit of the last retained place.":"Leave the retained digits unchanged.","why");
+ item.result.style.display="none";lesson.hidden=false;
+}
 function refresh(item){
  const doc=item.frame.contentDocument;if(!doc)return;
  const sci=item.kind==="scientific";
@@ -67,6 +100,7 @@ function refresh(item){
  item.menu.hidden=!isMenu;item.expression.hidden=isMenu;item.result.hidden=isMenu;
  if(isMenu){cloneInto(screen,item.menu);}
  else{cloneInto(expr,item.expression);cloneInto(result,item.result);}
+ showRounding(item);
  fitText(item);
 }
 function log(item,label){
@@ -184,8 +218,15 @@ for(const kind of ["scientific","menu"]){
  const sequence=document.createElement("aside");sequence.className="wc-sequence-panel";sequence.setAttribute("aria-label","Key sequence");
  sequence.innerHTML='<div class="wc-lcd-head" tabindex="0" aria-label="Drag to move key sequence or use arrow keys"><span>⠿ Key sequence</span><div class="wc-sequence-size"><button type="button" data-key-size="smaller" aria-label="Smaller keys">−</button><button type="button" data-key-size="larger" aria-label="Larger keys">+</button><button type="button" class="wc-clear-sequence">Clear</button></div></div><div class="wc-key-history"><div class="wc-key-chips" aria-live="polite"></div></div>';
  const splitter=document.createElement("div");splitter.className="wc-splitter";splitter.tabIndex=0;splitter.setAttribute("role","separator");splitter.setAttribute("aria-orientation","vertical");splitter.setAttribute("aria-label","Resize calculator and display areas");splitter.setAttribute("aria-valuemin","23");splitter.setAttribute("aria-valuemax","76");splitter.setAttribute("aria-valuenow","42");splitter.title="Drag left or right to change emphasis";
+ const roundControls=document.createElement("div");roundControls.className="wc-round-controls";
+ roundControls.innerHTML='<button type="button" data-round="truncate">Truncate</button><button type="button" data-round="round">Round</button><select aria-label="Decimal places" title="Decimal places">'+Array.from({length:10},(_,n)=>'<option value="'+n+'">'+n+' dp</option>').join("")+'</select>';
+ const roundLesson=document.createElement("div");roundLesson.className="wc-round-lesson";roundLesson.hidden=true;
+ panel.querySelector(".wc-live-lcd").append(roundLesson);panel.append(roundControls);
  host.append(panel,sequence,splitter);
  const item=data[kind]={kind,frame,host,panel,sequence,splitter,keyScale:1,live:panel.querySelector(".wc-live-lcd"),expression:panel.querySelector(".wc-live-expression"),result:panel.querySelector(".wc-live-result"),menu:panel.querySelector(".wc-live-menu"),indicators:panel.querySelector(".wc-live-indicators"),chips:sequence.querySelector(".wc-key-chips"),history:sequence.querySelector(".wc-key-history")};
+ item.roundControls=roundControls;item.roundLesson=roundLesson;item.roundStage="";
+ roundControls.querySelector("select").addEventListener("change",e=>{dp=Number(e.target.value);try{localStorage.setItem("wc-round-dp",String(dp))}catch(_){}for(const obj of Object.values(data))showRounding(obj)});
+ roundControls.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{item.roundStage=item.roundStage===b.dataset.round?"":b.dataset.round;showRounding(item);fitText(item)}));
  movable(panel.querySelector(".wc-lcd-head"),panel,host);movable(sequence.querySelector(".wc-lcd-head"),sequence,host);split(item);
  reset.addEventListener("click",()=>{resetLayout(item);resize()});
  sequence.querySelector(".wc-clear-sequence").addEventListener("click",()=>panels.dispatchEvent(new CustomEvent("wc-clear-request",{detail:kind})));
