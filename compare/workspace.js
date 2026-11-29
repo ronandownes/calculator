@@ -22,9 +22,12 @@ function fitKeys(item){
  item.sequence.style.setProperty("--wc-key-font",Math.round(size)+"px");
 }
 function updateMode(){
- const on=preference===null?(view!=="both"&&innerWidth>=700):preference;
+ const on=view!=="both";
  panels.classList.toggle("wc-workspace",on);toggle.setAttribute("aria-pressed",String(on));
- for(const item of Object.values(data))resetLayout(item);
+ for(const item of Object.values(data)){
+   resetLayout(item);
+   if(view===item.kind||view==="both")requestAnimationFrame(()=>item.frame.contentDocument?.getElementById(item.kind==="scientific"?"fitHeight":"menuFitHeight")?.click());
+ }
  resize();
 }
 function resize(){
@@ -40,7 +43,7 @@ function cloneInto(source,target){
  const clone=source.cloneNode(true);
  clone.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));
  clone.querySelectorAll("script,style,.template-insertion-caret").forEach(n=>n.remove());
- clone.querySelectorAll("button,input,select,textarea").forEach(n=>{n.tabIndex=-1;n.disabled=true});
+ clone.querySelectorAll("button,input,select,textarea").forEach(n=>{n.tabIndex=-1;n.setAttribute("aria-disabled","true");n.disabled=true;});
  target.replaceChildren(...clone.childNodes);
 }
 function fitText(item){
@@ -58,7 +61,7 @@ function refresh(item){
  const result=sci?doc.querySelector("#result"):doc.querySelector("#display .result");
  const mode=sci?doc.querySelector("#mode"):doc.querySelector("#angle");
  const shift=sci?doc.querySelector("#shiftStatus"):doc.querySelector("#shift-state");
- item.indicators.textContent=[mode?.textContent,shift?.textContent].filter(Boolean).join("   ");
+ const angle=mode?.textContent?.trim();item.indicators.textContent=[({D:"D · Degrees",R:"R · Radians",G:"G · Gradians"})[angle]||angle,shift?.textContent].filter(Boolean).join("   ");
  const screen=sci?doc.querySelector(".screen"):doc.querySelector("#display");
  const isMenu=sci?!!screen?.classList.contains("lcd-menu-mode"):!expr;
  item.menu.hidden=!isMenu;item.expression.hidden=isMenu;item.result.hidden=isMenu;
@@ -68,7 +71,7 @@ function refresh(item){
 }
 function log(item,label){
  if(!label)return;
- if(["AC","Clear"].includes(label))item.chips.replaceChildren();
+ if(["AC","Clear"].includes(label)){item.chips.replaceChildren();return;}
  const chip=document.createElement("span");chip.className="wc-key-chip";chip.textContent=label;item.chips.append(chip);
  while(item.chips.children.length>200)item.chips.firstElementChild.remove();
  fitKeys(item);
@@ -105,6 +108,25 @@ function attach(item){
    if(mapped[k]||/^[0-9.+()^=]$/.test(k))log(item,mapped[k]||k);
    queue();
  });
+ // In a single workspace, drag the body of the calculator itself.
+ const surface=doc.querySelector(item.kind==="scientific"?".calc-viewport":".menu-fit-viewport");
+ let drag=null;
+ doc.addEventListener("pointerdown",e=>{
+   if(!panels.classList.contains("wc-workspace")||e.button!==0||!e.target.closest(item.kind==="scientific"?".calculator":".device")||e.target.closest("button,a,input,select,textarea,.screen,.lcd"))return;
+   // An enlarged, scrollable keypad retains its normal panning behaviour.
+   if(surface?.classList.contains("zoomed")||surface?.classList.contains("detail-zoom"))return;
+   drag={x:e.screenX,y:e.screenY,left:item.frame.offsetLeft,top:item.frame.offsetTop};
+ },true);
+ doc.addEventListener("pointermove",e=>{
+   if(!drag)return;
+   const dx=e.screenX-drag.x,dy=e.screenY-drag.y;
+   if(Math.hypot(dx,dy)<6&&!drag.started)return;
+   if(!drag.started){drag.started=true;try{surface.setPointerCapture(e.pointerId)}catch(_){}}
+   item.frame.style.left=clamp(drag.left+dx,0,item.host.clientWidth-80)+"px";
+   item.frame.style.top=clamp(drag.top+dy,26,item.host.clientHeight-80)+"px";
+   e.preventDefault();
+ },true);
+ for(const name of ["pointerup","pointercancel","lostpointercapture"])doc.addEventListener(name,()=>{drag=null},true);
  refresh(item);
 }
 function split(item){
@@ -155,9 +177,8 @@ function movable(handle,element,host){
 }
 for(const kind of ["scientific","menu"]){
  const frame=document.getElementById(kind),host=document.getElementById(kind+"-pane"),head=host.querySelector(".pane-head");
- const drag=document.createElement("button");drag.className="wc-device-handle";drag.textContent="⠿ Move calculator";drag.title="Drag to move calculator, or use arrow keys";
  const reset=document.createElement("button");reset.className="wc-dock-reset";reset.textContent="Reset layout";
- head.insertBefore(drag,head.lastElementChild);head.insertBefore(reset,head.lastElementChild);
+ head.insertBefore(reset,head.lastElementChild);
  const panel=document.createElement("aside");panel.className="wc-lcd-panel";panel.setAttribute("aria-label","Live enlarged calculator display");
  panel.innerHTML='<div class="wc-lcd-head" tabindex="0" aria-label="Drag to move display or use arrow keys"><span>⠿ Live display</span></div><div class="wc-live-lcd"><div class="wc-live-indicators"></div><div class="wc-live-expression"></div><div class="wc-live-result"></div><div class="wc-live-menu" hidden></div></div>';
  const sequence=document.createElement("aside");sequence.className="wc-sequence-panel";sequence.setAttribute("aria-label","Key sequence");
@@ -165,9 +186,10 @@ for(const kind of ["scientific","menu"]){
  const splitter=document.createElement("div");splitter.className="wc-splitter";splitter.tabIndex=0;splitter.setAttribute("role","separator");splitter.setAttribute("aria-orientation","vertical");splitter.setAttribute("aria-label","Resize calculator and display areas");splitter.setAttribute("aria-valuemin","23");splitter.setAttribute("aria-valuemax","76");splitter.setAttribute("aria-valuenow","42");splitter.title="Drag left or right to change emphasis";
  host.append(panel,sequence,splitter);
  const item=data[kind]={kind,frame,host,panel,sequence,splitter,keyScale:1,live:panel.querySelector(".wc-live-lcd"),expression:panel.querySelector(".wc-live-expression"),result:panel.querySelector(".wc-live-result"),menu:panel.querySelector(".wc-live-menu"),indicators:panel.querySelector(".wc-live-indicators"),chips:sequence.querySelector(".wc-key-chips"),history:sequence.querySelector(".wc-key-history")};
- movable(drag,frame,host);movable(panel.querySelector(".wc-lcd-head"),panel,host);movable(sequence.querySelector(".wc-lcd-head"),sequence,host);split(item);
+ movable(panel.querySelector(".wc-lcd-head"),panel,host);movable(sequence.querySelector(".wc-lcd-head"),sequence,host);split(item);
  reset.addEventListener("click",()=>{resetLayout(item);resize()});
- sequence.querySelector(".wc-clear-sequence").addEventListener("click",()=>item.chips.replaceChildren());
+ sequence.querySelector(".wc-clear-sequence").addEventListener("click",()=>panels.dispatchEvent(new CustomEvent("wc-clear-request",{detail:kind})));
+ panels.addEventListener("wc-clear-history",e=>{if(e.detail===kind){item.chips.replaceChildren();refresh(item);}});
  sequence.querySelectorAll("[data-key-size]").forEach(b=>b.addEventListener("click",()=>{item.keyScale=clamp(item.keyScale*(b.dataset.keySize==="larger"?1.2:1/1.2),.35,3);fitKeys(item)}));
  new ResizeObserver(()=>fitText(item)).observe(panel);
  new ResizeObserver(()=>fitKeys(item)).observe(sequence);

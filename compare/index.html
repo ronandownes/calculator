@@ -78,18 +78,21 @@ header.minimized #minimizeToolbar{padding:2px 7px}
 .pane-head .focus-view{border:0;background:transparent;color:#48515a;cursor:pointer;padding:0 6px;font-size:17px;line-height:1}
 .pane iframe{min-height:0;display:block}
 .note{display:none}
-header:not(.minimized) .note{display:block}
+header:not(.minimized) .note{display:none}
+header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
+#backBoth{background:#fff;border:1px solid #aeb8c1;border-radius:5px;color:#25435a;padding:5px 8px;font:600 12px Arial;cursor:pointer}
+#workspaceToggle[hidden],#backBoth[hidden]{display:none!important}
 @media(max-width:940px){.panels.mode-both{grid-template-columns:repeat(2,minmax(0,1fr));overflow-x:visible;scroll-snap-type:none}}
 @media(max-width:600px){.panels.mode-both{grid-template-columns:repeat(2,minmax(0,1fr))}.pane-head h2{font-size:10px}}
 
 .wc-quick-links{display:flex;gap:8px;font:12px Arial,sans-serif}.wc-quick-links a{color:#40566a;text-decoration:none}.wc-quick-links a:hover{text-decoration:underline}.wc-focus-top{display:flex;align-items:center;gap:4px;font:12px Arial,sans-serif}.wc-focus-top select{font:12px Arial,sans-serif;padding:3px;border:1px solid #9da8b1;border-radius:4px;background:#fff;color:#222}header.minimized #minimizeToolbar{margin-left:0}.top .heading{margin-right:auto}@media(max-width:450px){.wc-quick-links{display:none}.wc-focus-top{font-size:11px}}
 
-</style><link rel="stylesheet" href="workspace.css?v=2">
+</style><link rel="stylesheet" href="workspace.css?v=3">
 </head>
 <body>
 <header class="minimized">
  <div class="top">
-  <span class="heading"><img src="../brand-inline.svg?v=2" alt="Well Connected Maths" width="68" height="14"><span>Calculators</span></span><nav class="wc-quick-links" aria-label="Well Connected Maths"><a href="https://ronandownes.github.io/apps/">Apps</a><a href="https://ronandownes.github.io/book/">Book</a></nav><button type="button" id="workspaceToggle" aria-pressed="false" title="Show or hide the enlarged live display">Display</button><label class="wc-focus-top" for="focusBoth">Focus <select id="focusBoth"><option value="full">All functions</option><option value="trig">Trigonometry</option></select></label><button type="button" id="minimizeToolbar" aria-label="Show presentation controls" aria-pressed="true" title="Presentation controls">⚙</button>
+  <span class="heading"><img src="../brand-inline.svg?v=2" alt="Well Connected Maths" width="68" height="14"><span>Calculators</span></span><nav class="wc-quick-links" aria-label="Well Connected Maths"><a href="https://ronandownes.github.io/apps/">Apps</a><a href="https://ronandownes.github.io/book/">Book</a></nav><button type="button" id="backBoth" hidden title="Return to double view">← Both calculators</button><button type="button" id="workspaceToggle" aria-pressed="false" title="Show or hide the enlarged live display" hidden>Display</button><label class="wc-focus-top" for="angleBoth">Angle <select id="angleBoth"><option value="deg">Degrees</option><option value="rad">Radians</option><option value="grad">Gradians</option><option value="mixed" disabled>Different units</option></select></label><label class="wc-focus-top" for="focusBoth">Focus <select id="focusBoth"><option value="full">All functions</option><option value="trig">Trigonometry</option><option value="indices">Indices</option></select></label><button type="button" id="minimizeToolbar" aria-label="Show presentation controls" aria-pressed="true" title="Presentation controls">⚙</button>
   <nav class="tabs" role="group" aria-label="Calculator viewing mode">
    <button type="button" data-view="scientific" aria-pressed="false">Scientific</button>
    <button type="button" data-view="menu" aria-pressed="false">Menu-driven</button>
@@ -109,11 +112,11 @@ header:not(.minimized) .note{display:block}
 <main class="panels mode-both" id="panels" aria-label="Calculator comparison">
  <section class="pane" id="scientific-pane">
   <div class="pane-head"><h2>Scientific calculator</h2><button class="focus-view" type="button" data-focus-view="scientific" aria-label="Show only scientific calculator" title="Focus scientific calculator">⛶</button></div>
-  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=10&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=11&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
  <section class="pane" id="menu-pane">
   <div class="pane-head"><h2>Menu-driven calculator</h2><button class="focus-view" type="button" data-focus-view="menu" aria-label="Show only menu-driven calculator" title="Focus menu-driven calculator">⛶</button></div>
-  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=10&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=11&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
 </main>
 <p class="note" id="comparisonNote">Supported two-way examples: numbers, arithmetic, proper fraction templates, navigation between numerator and denominator, roots, powers, sin/cos/tan, inverse trig, and EXE/=. Different key sequences are shown when needed. Other modes and specialist functions stay independent rather than giving a potentially incorrect match. For trigonometry, use the same angle unit on both calculators.</p>
@@ -194,7 +197,12 @@ header:not(.minimized) .note{display:block}
  let mode="both",sync=true,pending=Promise.resolve(),serial=0;
  let commonTone=null;
  const focusBoth=document.getElementById("focusBoth");
- let commonFocus=new URLSearchParams(location.search).get("focus")==="trig"?"trig":"full";
+ const initialFocus=new URLSearchParams(location.search).get("focus");
+ let commonFocus=["trig","indices"].includes(initialFocus)?initialFocus:"full";
+ const angleBoth=document.getElementById("angleBoth");
+ let chosenAngle=null;
+ function refreshAngle(){const a=Object.keys(frames).filter(k=>ready[k]&&(mode==="both"||mode===k)).map(k=>frames[k].contentDocument.getElementById(k==="scientific"?"mode":"angle")?.textContent.trim()[0]);if(a.length)angleBoth.value=a.every(x=>x===a[0])?({D:"deg",R:"rad",G:"grad"}[a[0]]||"deg"):"mixed";}
+ angleBoth.addEventListener("change",()=>{chosenAngle=angleBoth.value;for(const k of Object.keys(frames))if(ready[k]&&(mode==="both"||mode===k))frames[k].contentWindow.wcEngine?.setAngle(chosenAngle);refreshAngle();});
  focusBoth.value=commonFocus;
  function applyAppearance(kind){
    const api=frames[kind].contentWindow?.wcAppearance;
@@ -210,7 +218,7 @@ header:not(.minimized) .note{display:block}
  focusBoth.addEventListener("change",()=>{
    commonFocus=focusBoth.value;
    for(const kind of Object.keys(frames))if(ready[kind])frames[kind].contentWindow?.wcFocus?.set(commonFocus);
-   const url=new URL(location.href);if(commonFocus==="trig")url.searchParams.set("focus","trig");else url.searchParams.delete("focus");history.replaceState(null,"",url);
+   const url=new URL(location.href);if(commonFocus!=="full")url.searchParams.set("focus",commonFocus);else url.searchParams.delete("focus");history.replaceState(null,"",url);
  });
  const ready={scientific:false,menu:false};
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -276,10 +284,12 @@ header:not(.minimized) .note{display:block}
    panels.classList.remove("mode-both","mode-scientific","mode-menu");
    panels.classList.add("mode-"+view);
    panels.dispatchEvent(new CustomEvent("wc-view-change",{detail:view}));
+   document.getElementById("backBoth").hidden=view==="both";
+   refreshAngle();
    tabs.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.view===view)));
    document.querySelectorAll("[data-focus-view]").forEach(button=>{
      const focused=view===button.dataset.focusView;
-     button.textContent=focused?"↔":"⛶";
+     button.textContent=focused?"← Both":"⛶ Full screen";
      button.title=focused?"Show both calculators":"Focus this calculator";
      button.setAttribute("aria-label",button.title);
    });
@@ -287,6 +297,7 @@ header:not(.minimized) .note{display:block}
    // Refit after the comparison grid has changed its pane widths.
    scheduleFit();
  }
+ document.getElementById("backBoth").addEventListener("click",()=>chooseView("both"));
  tabs.forEach(button=>button.addEventListener("click",()=>chooseView(button.dataset.view)));
  document.querySelectorAll("[data-focus-view]").forEach(button=>button.addEventListener("click",()=>chooseView(mode===button.dataset.focusView?"both":button.dataset.focusView)));
  syncButton.addEventListener("click",()=>{
@@ -297,22 +308,21 @@ header:not(.minimized) .note{display:block}
    syncButton.title=sync?"Both calculators respond together. Click to decouple inputs.":"Independent inputs. Click to link.";
    status(sync?"Two-way key mirroring is on.":"Independent operation: each calculator keeps its own input.");
  });
- document.getElementById("reset").addEventListener("click",()=>{
-   pending=pending.then(async()=>{
-     if(ready.scientific)await press("scientific","AC");
-     if(ready.menu){
-       const menuDoc=frames.menu.contentDocument;
-       if(!menuDoc.querySelector("#display .expression")){
-         const home=menuDoc.querySelector('[data-cmd="home"]');
-         if(home)home.click();
-         menuDoc.querySelector('#display .home-grid [data-choice="0"]')?.click();
-       }
-       await press("menu","ac");
+ function clearWork(kind){
+   const kinds=kind==="both"||mode==="both"&&sync?Object.keys(frames):[kind];
+   ++serial;
+   pending=pending.then(()=>{
+     for(const k of kinds){
+       if(!ready[k])continue;
+       suppressed=true;try{frames[k].contentWindow.wcEngine?.clear();}finally{suppressed=false;}
+       demonstrated[k]=[];dualDisplay[k].keys.textContent="—";dualDisplay[k].result.textContent="";
+       panels.dispatchEvent(new CustomEvent("wc-clear-history",{detail:k}));
      }
-     for(const kind of Object.keys(demonstrated)){demonstrated[kind]=[];dualDisplay[kind].keys.textContent="—";dualDisplay[kind].result.textContent="";}
-     status("Both calculations cleared.");
+     showOutputs();status("Calculation and key sequence cleared.");
    });
- });
+ }
+ document.getElementById("reset").addEventListener("click",()=>clearWork("both"));
+ panels.addEventListener("wc-clear-request",e=>clearWork(e.detail));
  function kindEvent(kind,event){
    if(event.defaultPrevented&&event.type==="click")return null;
    const doc=frames[kind].contentDocument;
@@ -460,6 +470,7 @@ header:not(.minimized) .note{display:block}
    const expected=new URL(frame.getAttribute("src"),location.href).pathname.replace(/index\.html$/,"").replace(/\/$/,"");
    if(actual!==expected){frame.src=frame.getAttribute("src");return;}
    installComparisonStyle(kind);
+   doc.body.classList.add("wc-embedded");
    doc.addEventListener("click",event=>{
      const link=event.target?.closest?.("a[href]");
      if(!link)return;
@@ -503,6 +514,9 @@ header:not(.minimized) .note{display:block}
    }
    ready[kind]=true;
    applyAppearance(kind);
+   if(chosenAngle&&mode==="both")frame.contentWindow.wcEngine?.setAngle(chosenAngle);
+   refreshAngle();
+   const angleNode=doc.getElementById(kind==="scientific"?"mode":"angle");if(angleNode)new MutationObserver(refreshAngle).observe(angleNode,{childList:true,subtree:true,characterData:true});
    doc.addEventListener("wc-focus-change",()=>{
      const selected=frames[kind].contentWindow?.wcFocus?.get();
      if(!selected||selected===commonFocus)return;
@@ -520,4 +534,4 @@ header:not(.minimized) .note{display:block}
  chooseView(["both","scientific","menu"].includes(location.hash.slice(1))?location.hash.slice(1):"both");
 })();
 </script>
-<script src="workspace.js?v=2"></script></body></html>
+<script src="workspace.js?v=3"></script></body></html>

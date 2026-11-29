@@ -75,3 +75,13 @@
  .wc-sequence-panel .wc-key-history{padding:6px}
  .wc-sequence-size button{min-width:18px;font-size:12px}
 }
+
+/* Selected calculator LCD menu rows must remain legible when mirrored read-only. */
+.wc-live-menu button[disabled]{opacity:1!important;color:#17251b!important;background:transparent!important;border:0!important;text-align:left!important;display:flex!important;gap:.4em!important;padding:.18em .3em!important;min-height:0!important;font:inherit!important}
+.wc-live-menu button.selected,.wc-live-menu button[aria-selected="true"],.wc-live-menu button.active{background:#17251b!important;color:#e4eee4!important;outline:0!important}
+.wc-live-menu .menu-list{gap:1px!important}
+.wc-live-menu{font:600 clamp(16px,2.1vw,32px)/1.15 "Cambria Math",Georgia,serif}
+.wc-sequence-panel .wc-lcd-head>span{font-size:clamp(16px,1.8vw,27px);font-weight:700}
+.wc-sequence-panel .wc-key-chips:empty::after{font:600 clamp(20px,2.4vw,36px)/1.2 Arial,sans-serif;color:#64717b}
+.wc-live-expression,.wc-live-result{overflow:visible;flex:none}
+.wc-live-lcd{overflow:auto}

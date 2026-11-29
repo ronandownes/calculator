@@ -173,3 +173,12 @@ html body:not(.menu-rail-collapsed):not(.menu-presentation) .menu-layout>.menu-f
   padding:6px!important;
  }
 }
+
+/* The parent workspace already owns the enlarged display. */
+html body.wc-embedded .floating-answer-setting,html body.wc-embedded .floating-answer-note,
+html body.wc-embedded .calc-answer-float,html body.wc-embedded .calc-answer-dock{display:none!important}
+
+html body[data-learning-focus="indices"] .wc-focus-hidden{visibility:hidden!important;pointer-events:none!important}
+html body[data-learning-focus="indices"] #keys .wc-hide-secondary .upper,
+html body[data-learning-focus="indices"] #keys .alpha-legend,
+html body[data-learning-focus="indices"] .device button.wc-hide-secondary::before{visibility:hidden!important}
