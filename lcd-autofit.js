@@ -1,140 +1,82 @@
-/* Fixed-size, horizontally navigable LCD: expressions never shrink to fit.
-   LCD text sizes change only with physical display width, not input length.
-   Supports plain entry, editable native MathML templates and exact results. */
-(() => {
-  "use strict";
-  const screen = document.querySelector(".calculator .screen");
-  const expression = document.getElementById("expression");
-  const result = document.getElementById("result");
-  const nav = document.getElementById("nav");
-  if (!screen || !expression || !result || !nav) return;
-
-  // Single source of truth for LCD text sizing (in unzoomed calculator pixels).
-  const LCD = Object.freeze({
-    regularInput: 60,
-    regularAnswer: 62,
-    narrowInput: 52,
-    narrowAnswer: 56,
-    narrowScreen: 320,
-    scrollStep: 82
-  });
-  let pending = false;
-  let previousExpression = expression.textContent;
-  let previousResult = result.textContent;
-
-  function setSizes() {
-    const narrow = screen.clientWidth < LCD.narrowScreen;
-    screen.style.setProperty("--lcd-expression-size", (narrow ? LCD.narrowInput : LCD.regularInput) + "px");
-    screen.style.setProperty("--lcd-result-size", (narrow ? LCD.narrowAnswer : LCD.regularAnswer) + "px");
-  }
-
-  const indicators = new Map();
-  for (const [name, element] of [["expression", expression], ["result", result]]) {
-    for (const direction of ["left", "right"]) {
-      const arrow = document.createElement("button");
-      arrow.type = "button";
-      arrow.className = "lcd-scroll-arrow lcd-scroll-" + name + " lcd-scroll-" + direction;
-      arrow.textContent = direction === "left" ? "◀" : "▶";
-      arrow.setAttribute("aria-label", "Scroll " + name + " " + direction);
-      arrow.title = "Scroll " + name + " " + direction;
-      arrow.hidden = true;
-      arrow.addEventListener("click", () => scroll(element, direction));
-      screen.append(arrow);
-      indicators.set(name + "-" + direction, arrow);
-    }
-    element.addEventListener("scroll", schedule, {passive: true});
-  }
-
-  function scroll(node, direction) {
-    node.scrollBy({left: (direction === "left" ? -1 : 1) * LCD.scrollStep, behavior: "auto"});
-    schedule();
-  }
-
-  function caretIntoView() {
-    const caret = expression.querySelector(".template-insertion-caret");
-    if (!caret) return false;
-    const outer = expression.getBoundingClientRect();
-    const inner = caret.getBoundingClientRect();
-    const gutter = 22;
-    if (inner.right > outer.right - gutter) expression.scrollLeft += inner.right - outer.right + gutter;
-    else if (inner.left < outer.left + gutter) expression.scrollLeft -= outer.left + gutter - inner.left;
-    return true;
-  }
-
-  function indicate(node, name) {
-    const overflow = node.scrollWidth > node.clientWidth + 2;
-    indicators.get(name + "-left").hidden = !overflow || node.scrollLeft <= 2;
-    indicators.get(name + "-right").hidden = !overflow || node.scrollLeft + node.clientWidth >= node.scrollWidth - 2;
-  }
-
-  function refresh() {
-    pending = false;
-    setSizes();
-    if (screen.classList.contains("lcd-menu-mode")) {
-      for (const arrow of indicators.values()) arrow.hidden = true;
-      return;
-    }
-    const newExpression = expression.textContent;
-    const newResult = result.textContent;
-    if (!caretIntoView() && newExpression !== previousExpression) {
-      // New ordinary input shows the latest characters; older ones remain scrollable.
-      expression.scrollLeft = expression.scrollWidth;
-    }
-    if (newResult !== previousResult) {
-      // For long answers, start at the final digits rather than clipping the suffix.
-      result.scrollLeft = result.scrollWidth;
-    }
-    previousExpression = newExpression;
-    previousResult = newResult;
-    indicate(expression, "expression");
-    indicate(result, "result");
-  }
-
-  function schedule() {
-    if (pending) return;
-    pending = true;
-    requestAnimationFrame(refresh);
-  }
-
-  function isStructuredEntry() { return Boolean(window.calculatorTemplateState); }
-  function preferredScrollTarget() {
-    const expressionOverflows = expression.scrollWidth > expression.clientWidth + 2;
-    const resultOverflows = result.scrollWidth > result.clientWidth + 2;
-    return resultOverflows && !expressionOverflows ? result : expression;
-  }
-  function navigate(direction) { scroll(preferredScrollTarget(), direction); }
-
-  // Without the structured editor, left/right are display-navigation keys,
-  // never a destructive DEL shortcut. Structured entry retains caret movement.
-  nav.addEventListener("click", event => {
-    if (isStructuredEntry() || screen.classList.contains("lcd-menu-mode")) return;
-    const key = event.target.closest("button[data-nav]")?.dataset.nav;
-    if (key !== "left" && key !== "right") return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    navigate(key);
-  }, true);
-
-  document.addEventListener("keydown", event => {
-    if (isStructuredEntry() || screen.classList.contains("lcd-menu-mode")) return;
-    if (event.ctrlKey || event.altKey || event.metaKey) return;
-    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    navigate(event.key === "ArrowLeft" ? "left" : "right");
-  }, true);
-
-  const observer = new MutationObserver(schedule);
-  observer.observe(expression, {childList: true, characterData: true, subtree: true});
-  observer.observe(result, {childList: true, characterData: true, subtree: true});
-  observer.observe(screen, {attributes: true, attributeFilter: ["class"]});
-  if (typeof ResizeObserver !== "undefined") {
-    const resizeObserver = new ResizeObserver(schedule);
-    resizeObserver.observe(screen);
-    resizeObserver.observe(expression);
-    resizeObserver.observe(result);
-  }
-  window.addEventListener("resize", schedule, {passive: true});
-  document.fonts?.ready.then(schedule);
-  schedule();
+/* Fit complete mathematical input and output within the physical LCD.
+   No scrolling, clipping, or alteration of calculated values. */
+(()=>{
+ "use strict";
+ const sci=!!document.getElementById("expression");
+ const screen=document.querySelector(sci?".calculator .screen":".menu-fit-viewport .lcd");
+ const display=sci?screen:document.getElementById("display");
+ if(!screen||!display)return;
+ const css=document.createElement("style");
+ css.textContent=`
+ html body .calculator .screen:not(.lcd-menu-mode) #expression,
+ html body .calculator .screen:not(.lcd-menu-mode) #result,
+ html body.calc-mode-active .menu-fit-viewport #display .expression,
+ html body.calc-mode-active .menu-fit-viewport #display .result{
+   box-sizing:border-box!important;min-height:0!important;max-height:none!important;
+   height:auto!important;min-width:0!important;max-width:100%!important;
+   margin:0!important;padding:3px 2px!important;white-space:nowrap!important;
+   overflow:clip!important;scrollbar-width:none!important;line-height:1.12!important;
+   font-size:var(--wc-fit-font,32px)!important;
+ }
+ html body .calculator .screen:not(.lcd-menu-mode) #expression{
+   position:absolute!important;top:var(--wc-input-top,24px)!important;bottom:auto!important;left:12px!important;right:12px!important;width:auto!important;
+ }
+ html body .calculator .screen:not(.lcd-menu-mode) #result{
+   position:absolute!important;bottom:6px!important;left:12px!important;right:12px!important;width:auto!important;
+ }
+ html body.calc-mode-active .menu-fit-viewport #display{
+   display:flex!important;flex-direction:column!important;min-height:0!important;overflow:clip!important;scrollbar-width:none!important;
+ }
+ html body.calc-mode-active .menu-fit-viewport #display .expression,
+ html body.calc-mode-active .menu-fit-viewport #display .result{flex:0 0 auto!important}
+ html body.calc-mode-active .menu-fit-viewport #display .result{margin-top:auto!important;text-align:right!important}
+ html body .calculator .screen:not(.lcd-menu-mode) #expression math,
+ html body .calculator .screen:not(.lcd-menu-mode) #result math,
+ html body.calc-mode-active .menu-fit-viewport #display .expression math,
+ html body.calc-mode-active .menu-fit-viewport #display .result math{
+   font-size:inherit!important;max-width:none!important;vertical-align:middle!important;display:inline-block!important;
+ }
+ html body .lcd-scroll-arrow{display:none!important}
+ `;
+ document.head.append(css);
+ let pending=false;
+ function fit(row,width,height,cap){
+   if(!row)return;
+   // Measure native layout, independent of the instrument's CSS transform.
+   row.style.setProperty("--wc-fit-font",cap+"px");
+   row.style.setProperty("font-size",cap+"px","important");
+   const math=row.querySelector("math");
+   if(math)math.style.setProperty("font-size","inherit","important");
+   for(let size=cap;size>=1;size-=1){
+     row.style.setProperty("--wc-fit-font",size+"px");
+     row.style.setProperty("font-size",size+"px","important");
+     if(row.scrollWidth<=width+1&&row.scrollHeight<=height+1&&row.offsetHeight<=height+1)break;
+   }
+   row.scrollLeft=0;row.scrollTop=0;
+ }
+ function refresh(){
+   pending=false;
+   if(sci?screen.classList.contains("lcd-menu-mode"):!document.body.classList.contains("calc-mode-active"))return;
+   const expr=display.querySelector(sci?"#expression":".expression"),result=display.querySelector(sci?"#result":".result");
+   if(!expr)return;
+   const status=screen.querySelector(sci?".status":".indicators");
+   const style=getComputedStyle(screen);
+   const top=(status?.offsetHeight||18)+parseFloat(style.paddingTop||0)+3;
+   if(sci)screen.style.setProperty("--wc-input-top",top+"px");
+   const room=Math.max(10,sci?screen.clientHeight-top-8:display.clientHeight);
+   const width=Math.max(10,sci?screen.clientWidth-24:display.clientWidth);
+   const hasResult=!!result?.textContent?.trim();
+   const hasExpr=!!expr.textContent?.trim();
+   const message=sci?null:display.querySelector(".mini");
+   const usable=Math.max(8,room-(message?.offsetHeight||0)-4);
+   const both=hasResult&&hasExpr;
+   fit(expr,width,both?Math.floor(usable*.48):usable, sci?60:54);
+   if(result)fit(result,width,both?Math.floor(usable*.52):usable,sci?62:56);
+   display.scrollTop=0;display.scrollLeft=0;
+ }
+ function schedule(){if(!pending){pending=true;requestAnimationFrame(refresh)}}
+ new MutationObserver(schedule).observe(display,{childList:true,characterData:true,subtree:true});
+ new MutationObserver(schedule).observe(sci?screen:document.body,{attributes:true,attributeFilter:["class"]});
+ if(window.ResizeObserver)new ResizeObserver(schedule).observe(screen);
+ window.addEventListener("resize",schedule,{passive:true});document.fonts?.ready.then(schedule);schedule();
 })();
