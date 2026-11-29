@@ -18,16 +18,16 @@
    for(const b of buttons){
      const name=b.dataset.scienceSkin;
      const chosen=name===family;
-     const label=name==="neutral"?"Grey":name[0].toUpperCase()+name.slice(1);
+     const label=name==="neutral"?"Grey":name==="red"?"Pink / red":name[0].toUpperCase()+name.slice(1);
      b.setAttribute("aria-pressed",String(chosen));
-     b.setAttribute("aria-label",label+" case, "+(chosen?tone:"not selected")+". "+(chosen?"Click for "+(tone==="dark"?"light":"dark"):"Click for dark")+".");
-     b.title=label+(chosen?" · "+tone:"")+" · "+(chosen?"switch to "+(tone==="dark"?"light":"dark"):"select dark");
+     b.setAttribute("aria-label",label+" case, "+(chosen?tone:"not selected")+". "+(chosen?"Click for "+(tone==="dark"?"light":"dark"):"Click for light")+".");
+     b.title=label+(chosen?" · "+tone:"")+" · "+(chosen?"switch to "+(tone==="dark"?"light":"dark"):"select light");
    }
    if(status)status.textContent=(tone==="dark"?"Dark ":"Light ")+(family==="neutral"?"grey":family);
  }
  for(const b of buttons)b.addEventListener("click",()=>{
    const selected=b.dataset.scienceSkin;
-   apply(selected,selected===family?(tone==="dark"?"light":"dark"):"dark");
+   apply(selected,selected===family?(tone==="dark"?"light":"dark"):"light");
  });
  const shiftButtons=[...document.querySelectorAll("[data-shift-colour]")];
  function applyShiftColour(colour){
@@ -40,5 +40,5 @@
  const requested=new URLSearchParams(location.search).get("skin");
  const legacy={dark:["neutral","dark"],light:["neutral","light"],mint:["green","light"],orange:["red","light"],pink:["pink","light"],blue:["blue","light"]};
  const pair=legacy[requested]||(/^((?:red|green|blue|pink|neutral))-(dark|light)$/.exec(requested||"")||[]).slice(1);
- apply("neutral",pair?.[1]||"dark");
+ apply(pair?.[0]||"neutral",pair?.[1]||"dark");
 })();

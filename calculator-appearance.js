@@ -8,7 +8,7 @@
  if(!neutral||!mono)return;
  function notify(){document.dispatchEvent(new Event("wc-appearance-change"))}
  function update(){
-   toneButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.wcTone===body.dataset.caseTone)));
+   toneButtons.forEach(b=>b.setAttribute("aria-pressed",String(body.dataset.caseFamily==="neutral"&&b.dataset.wcTone===body.dataset.caseTone)));
    mono.setAttribute("aria-pressed",String(body.classList.contains("wc-monochrome")));
  }
  function setTone(tone){
@@ -23,6 +23,7 @@
  }
  toneButtons.forEach(b=>b.addEventListener("click",()=>setTone(b.dataset.wcTone)));
  mono.addEventListener("click",()=>setMono(!body.classList.contains("wc-monochrome")));
+ document.querySelectorAll("[data-science-skin],[data-menu-skin]").forEach(b=>b.addEventListener("click",()=>{update();notify();}));
  window.wcAppearance={setTone,setMono,isMono:()=>body.classList.contains("wc-monochrome")};
  update();
 })();

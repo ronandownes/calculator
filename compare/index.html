@@ -86,7 +86,7 @@ header:not(.minimized) .note{display:block}
 <body>
 <header class="minimized">
  <div class="top">
-  <span class="heading"><img src="../brand-inline.svg" alt="Well Connected Maths" width="68" height="14"><span>Calculators</span></span><button type="button" id="minimizeToolbar" aria-label="Show presentation controls" aria-pressed="true" title="Presentation controls">⚙</button>
+  <span class="heading"><img src="../brand-inline.svg?v=2" alt="Well Connected Maths" width="68" height="14"><span>Calculators</span></span><button type="button" id="minimizeToolbar" aria-label="Show presentation controls" aria-pressed="true" title="Presentation controls">⚙</button>
   <nav class="tabs" role="group" aria-label="Calculator viewing mode">
    <button type="button" data-view="scientific" aria-pressed="false">Scientific</button>
    <button type="button" data-view="menu" aria-pressed="false">Menu-driven</button>
@@ -106,11 +106,11 @@ header:not(.minimized) .note{display:block}
 <main class="panels mode-both" id="panels" aria-label="Calculator comparison">
  <section class="pane" id="scientific-pane">
   <div class="pane-head"><h2>Scientific calculator</h2><button class="focus-view" type="button" data-focus-view="scientific" aria-label="Show only scientific calculator" title="Focus scientific calculator">⛶</button></div>
-  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=6&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=7&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
  <section class="pane" id="menu-pane">
   <div class="pane-head"><h2>Menu-driven calculator</h2><button class="focus-view" type="button" data-focus-view="menu" aria-label="Show only menu-driven calculator" title="Focus menu-driven calculator">⛶</button></div>
-  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=6&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=7&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
 </main>
 <p class="note" id="comparisonNote">Supported two-way examples: numbers, arithmetic, proper fraction templates, navigation between numerator and denominator, roots, powers, sin/cos/tan, inverse trig, and EXE/=. Different key sequences are shown when needed. Other modes and specialist functions stay independent rather than giving a potentially incorrect match. For trigonometry, use the same angle unit on both calculators.</p>
@@ -241,7 +241,7 @@ header:not(.minimized) .note{display:block}
   style.id="compare-embedded-style";
   style.textContent=`
    html,body{margin:0!important;padding:0!important;background:#e8e8e8!important;overflow:hidden!important}
-   .wc-inline-brand,.calculator-type-tabs,.secondary-route{display:none!important}
+   .calculator-type-tabs,.secondary-route{display:none!important}
    #keys button.compare-key-active .keyname{
     outline:3px solid #3193f3!important;outline-offset:1px!important;
     background:#214e82!important;color:#fff!important;

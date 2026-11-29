@@ -1,5 +1,5 @@
 /* Well Connected Maths — compact identity and faithful navigation controls. */
-.wc-inline-brand{display:block;width:68px;height:14px;margin:0 auto 5px;object-fit:contain}
+.wc-inline-brand{display:block!important;width:82px!important;height:17px!important;margin:0 auto 6px!important;object-fit:contain;flex:none;pointer-events:none}
 html body .calc-viewport .calculator-rail-toggle,
 html body .menu-fit-viewport .menu-rail-toggle{
  top:5px!important;left:5px!important;width:25px!important;height:25px!important;
@@ -67,8 +67,13 @@ html body .menu-fit-viewport .cw-control-deck .cw-dpad button:active{
  background:var(--press-fill,#3e525e)!important;border-color:var(--press-outline,#9bd3f8)!important;
 }
 
-/* Neutral case only in the visible UI. Legacy skin machinery remains intact. */
-html body .skin-rail .model-palette,html body .menu-sidebar .model-palette{display:none!important}
+/* Optional case colours live inside a closed settings disclosure. */
+.wc-case-colours{font:12px Arial,sans-serif;margin:6px 0;color:#46515b}
+.wc-case-colours summary{cursor:pointer;padding:4px 0}
+.wc-case-colours summary:focus-visible{outline:2px solid #555;outline-offset:2px}
+.wc-case-colours .wc-colour-hint{display:block;font-size:10px;margin:4px 0}
+html body .wc-case-colours:not([open]) .model-palette{display:none!important}
+html body .wc-case-colours[open] .model-palette{display:flex!important}
 .wc-appearance{display:grid;gap:5px;margin:4px 0 8px}
 .wc-tone{display:flex;gap:4px}
 .wc-appearance button{

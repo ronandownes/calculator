@@ -2,7 +2,7 @@
    This stylesheet changes only the case/bed colour and menu label contrast;
    the LCD tint, key functions, key faces, and SHIFT/ALPHA choices stay independent. */
 body[data-case-family="red"][data-case-tone="dark"]{--case-shell:#762c32;--case-bed:#923c44;--case-outline:#572026;--case-ink:#ffffff}
-body[data-case-family="red"][data-case-tone="light"]{--case-shell:#f4d8d8;--case-bed:#efd0ce;--case-outline:#be8889;--case-ink:#1b2534}
+body[data-case-family="red"][data-case-tone="light"]{--case-shell:#f4dfe9;--case-bed:#ecd0dd;--case-outline:#c79bac;--case-ink:#1b2534}
 body[data-case-family="pink"][data-case-tone="dark"]{--case-shell:#763451;--case-bed:#995571;--case-outline:#51243d;--case-ink:#ffffff}
 body[data-case-family="pink"][data-case-tone="light"]{--case-shell:#f4dfe9;--case-bed:#ecd0dd;--case-outline:#c79bac;--case-ink:#1b2534}
 body[data-case-family="green"][data-case-tone="dark"]{--case-shell:#22513f;--case-bed:#326b52;--case-outline:#163d30;--case-ink:#ffffff}
