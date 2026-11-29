@@ -301,7 +301,7 @@ body.menu-light .cw-upper-keys button.key[data-shift-label]::before,body.menu-li
    Preserve geometry, active hitboxes, and green/blue secondary ink. */
 .menu-layout{grid-template-columns:165px minmax(0,540px)!important;max-width:735px!important}
 .menu-layout .shell{max-width:540px!important}
-body.menu-dark .device{background:#393b3c!important;border-color:#34383c!important}
+body.menu-dark .device{background:#535353!important;border-color:#454545!important}
 .cw-upper-keys,.cw-number-keys{
   width:100%!important;
   min-width:0!important;
@@ -396,7 +396,7 @@ body.menu-dark .device{background:#393b3c!important;border-color:#34383c!importa
 /* Classroom-height-first geometry: smaller circles without reducing legibility. */
 .menu-layout{grid-template-columns:165px minmax(0,500px)!important;max-width:685px!important;align-items:start!important}
 .menu-fit-viewport{position:relative;width:100%;max-width:500px;min-width:0;margin:0 auto}
-.menu-fit-viewport>.shell{width:500px!important;max-width:none!important;transform-origin:0 0!important;position:absolute;top:0;left:0}
+.menu-fit-viewport>.shell{width:590px!important;max-width:none!important;transform-origin:0 0!important;position:absolute;top:0;left:0}
 .menu-fit-viewport .device{padding:12px 18px 16px!important}
 .menu-fit-viewport .dotline{margin-bottom:5px!important}
 .menu-fit-viewport .lcd-frame{padding:9px!important;margin-bottom:9px!important}
@@ -456,7 +456,7 @@ body.menu-dark .device{background:#393b3c!important;border-color:#34383c!importa
 @media(max-width:700px){
   .menu-layout{display:flex!important;flex-direction:column-reverse!important;max-width:100%!important;gap:10px!important}
   .menu-fit-viewport{max-width:100%!important;align-self:center!important}
-  .menu-fit-viewport>.shell{width:500px!important}
+  .menu-fit-viewport>.shell{width:590px!important}
 }
 
 /* Enlarged answers, reduced only as needed; safe horizontal fallback. */
@@ -1466,7 +1466,12 @@ setLedMode("rainbow");
     const decimalOutput=["MathI/DecimalO","LineI/DecimalO"].includes(state.inputOutput);
     if(state.decimal||decimalOutput||state.numberFormat!=="norm")return escapeHtml(fmt(value));
     const fraction=rational(value);
-    if(!fraction||fraction[1]===1)return escapeHtml(fmt(value));
+    if(!fraction||fraction[1]===1){
+      const root=state.expr.match(/^sqrt\((\d+)\)$/);if(root&&Number.isSafeInteger(Number(root[1]))&&Number(root[1])>0&&!Number.isInteger(value)){
+        let n=Number(root[1]),outside=1;for(let k=2;k*k<=n&&k<=10000;k++){while(n%(k*k)===0){outside*=k;n/=k*k;}}
+        if(state.inputOutput==="MathI/MathO")return '<math xmlns="http://www.w3.org/1998/Math/MathML">'+(outside===1?"":"<mn>"+outside+"</mn>")+'<msqrt><mn>'+n+'</mn></msqrt></math>';
+      }return escapeHtml(fmt(value));
+    }
     let numerator=fraction[0],denominator=fraction[1],whole=null;
     if(state.fractionResult==="mixed"&&Math.abs(numerator)>denominator){
       whole=Math.trunc(numerator/denominator);
@@ -1608,7 +1613,7 @@ setLedMode("rainbow");
   function mathSync(){
     state.expr=mathSerial(state.mathEditor.nodes,true);
     state.mathEditor.calculated=false;
-    state.answer=null;state.factorText=null;state.message="";
+    state.answer=null;state.decimal=false;state.factorText=null;state.message="";
     render();
   }
   function mathStart(nextValue=""){
@@ -2108,11 +2113,12 @@ setLedMode("rainbow");
     if(cmd==="exe"&&state.shift&&state.view==="calculate"){
       state.shift=false;
       state.decimal=true;
-      if(state.mathEditor){mathPress("exe");}
+      if(state.mathEditor){if(state.answer===null)mathPress("exe");else render();}
       else if(state.answer===null){calculate();}
       else{state.factorText=null;render();}
       return;
     }
+    if(cmd==="exe"&&!state.shift&&state.answer!==null&&state.decimal){state.decimal=false;render();return;}
     if((cmd==="fraction"||cmd==="sqrt"||state.mathEditor)&&mathPress(cmd))return;
     if(state.logDraft){
       if(editLogDraft(cmd))return;
@@ -2323,7 +2329,7 @@ setLedMode("rainbow");
  const full=document.getElementById("menuFullScreen");
  const exit=document.getElementById("menuExitFullScreen");
  if(!stage||!shell||!fitH||!fitW||!zoom||!full||!exit)return;
- const naturalWidth=500,clamp=(x)=>Math.max(.15,Math.min(6,x));
+ const naturalWidth=590,clamp=(x)=>Math.max(.15,Math.min(6,x));
  let mode="height",manualScale=1,scale=1,pending=false,drag=null,beforeSettings=null,matchedWidth=Infinity;
  let priorMode="height",priorScale=1,priorX=0,priorY=0;
  function fit(){
@@ -2494,4 +2500,4 @@ if(shift){
 }
 })();
 </script>
-<script src="../calculator-appearance.js?v=4"></script><script src="../calculator-focus.js?v=6"></script></body></html>
+<script src="../calculator-appearance.js?v=5"></script><script src="../calculator-focus.js?v=7"></script></body></html>
