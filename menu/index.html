@@ -2329,12 +2329,15 @@ setLedMode("rainbow");
  const full=document.getElementById("menuFullScreen");
  const exit=document.getElementById("menuExitFullScreen");
  if(!stage||!shell||!fitH||!fitW||!zoom||!full||!exit)return;
- const naturalWidth=590,clamp=(x)=>Math.max(.15,Math.min(6,x));
+ let naturalWidth=590,targetAspect=2/3;
+ const clamp=(x)=>Math.max(.15,Math.min(6,x));
  let mode="height",manualScale=1,scale=1,pending=false,drag=null,beforeSettings=null,matchedWidth=Infinity;
  let priorMode="height",priorScale=1,priorX=0,priorY=0;
  function fit(){
    pending=false;
    shell.style.transform="none";
+   // Reflow the native case to the same width-to-height ratio as the scientific model.
+   for(let i=0;i<4;i++){const width=Math.round(Math.max(500,Math.min(760,shell.offsetHeight*targetAspect)));if(Math.abs(width-naturalWidth)<=1)break;naturalWidth=width;shell.style.setProperty("width",width+"px","important");}
    const naturalHeight=Math.max(100,shell.offsetHeight);
    const availableWidth=Math.max(1,stage.clientWidth);
    const windowHeight=window.visualViewport?.height||window.innerHeight;
@@ -2352,7 +2355,7 @@ setLedMode("rainbow");
    for(const [b,k] of [[fitH,"height"],[fitW,"width"],[zoom,"detail"]])
      b.setAttribute("aria-pressed",String(mode===k));
  }
- window.wcFit={capacity(){return Math.min(stage.clientWidth,Math.max(250,(window.visualViewport?.height||innerHeight)-stage.getBoundingClientRect().top-8)*naturalWidth/Math.max(100,shell.offsetHeight));},setWidth(width){const next=Number.isFinite(width)?width:Infinity;if(next===matchedWidth)return;matchedWidth=next;if(mode==="height")fit();}};
+ window.wcFit={setAspect(value){if(Number.isFinite(value)&&value>.45&&value<.9&&Math.abs(value-targetAspect)>.001){targetAspect=value;fit();}},capacity(){return Math.min(stage.clientWidth,Math.max(250,(window.visualViewport?.height||innerHeight)-stage.getBoundingClientRect().top-8)*naturalWidth/Math.max(100,shell.offsetHeight));},setWidth(width){const next=Number.isFinite(width)?width:Infinity;if(next===matchedWidth)return;matchedWidth=next;if(mode==="height")fit();}};
  function schedule(){if(!pending){pending=true;requestAnimationFrame(fit)}}
  function setMode(value){
    mode=value;fit();
@@ -2500,4 +2503,4 @@ if(shift){
 }
 })();
 </script>
-<script src="../calculator-appearance.js?v=5"></script><script src="../calculator-focus.js?v=8"></script></body></html>
+<script src="../calculator-appearance.js?v=5"></script><script src="../calculator-focus.js?v=9"></script></body></html>
