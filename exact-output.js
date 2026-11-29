@@ -167,7 +167,17 @@
   };
   keys.addEventListener('click',event=>{
     const b=event.target.closest('button[data-key]');
-    if(b && b.dataset.key==='=' && inverse)forceDecimal=true;
+    if(!b || b.dataset.key!=='=')return;
+    if(justCalculated && expr===lastExpression && exactText && (inverse || showingDecimal)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      showingDecimal=Boolean(inverse);
+      inverse=false;
+      forceDecimal=false;
+      render();
+      return;
+    }
+    if(inverse)forceDecimal=true;
   },true);
   render();
 })();
