@@ -262,8 +262,8 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
    for(const frame of Object.values(frames))frame.style.height=available+"px";
    requestAnimationFrame(()=>{
      const apis=Object.values(frames).map(frame=>frame.contentWindow?.wcFit);
-     const width=mode==="both"&&apis.every(Boolean)?Math.floor(Math.min(...apis.map(api=>api.capacity()))):Infinity;
-     if(width>0)apis.forEach(api=>api?.setWidth(width));
+     // Each instrument fits its own height; equal widths would shrink the shorter one.
+     apis.forEach(api=>api?.setWidth(Infinity));
      for(const [kind,frame] of Object.entries(frames)){
        if(!ready[kind]||frame.getClientRects().length===0)continue;
        frame.contentWindow.dispatchEvent(new Event("resize"));
@@ -327,7 +327,8 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
      button.setAttribute("aria-label",button.title);
    });
    try{history.replaceState(null,"","#"+view);}catch(_){}
-   // Refit after the comparison grid has changed its pane widths.
+   // Entering the dual view restores independent full-height fitting.
+   if(view==="both")setFitMode("height");
    scheduleFit();
  }
  document.getElementById("backBoth").addEventListener("click",()=>chooseView("both"));
@@ -548,6 +549,7 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
      if(calculate)calculate.click();
    }
    ready[kind]=true;
+   if(fitMode==="height")requestAnimationFrame(()=>doc.getElementById(kind==="scientific"?"fitHeight":"menuFitHeight")?.click());
    applyAppearance(kind);
    lastAngle[kind]=readAngle(kind);
    if(chosenAngle&&sync)applyAngle(kind,chosenAngle);
