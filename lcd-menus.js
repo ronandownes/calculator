@@ -46,7 +46,7 @@
   const pages={
     options:[["1","Hyperbolic Func"],["2","Angle Unit"]],
     hyperbolic:[["1","sinh"],["2","cosh"],["3","tanh"],["4","sinh⁻¹"],["5","cosh⁻¹"],["6","tanh⁻¹"]],
-    angle:[["1","°"],["2","r"],["3","g"]],
+    angle:[["1","Degrees"],["2","Radians"],["3","Gradians"]],
     modes:[["1","Calculate"],["2","Statistics"],["3","Table"]],
     setup:[["1","Input/Output"],["2","Angle Unit"],["3","Number Format"],
            ["4","Fraction Result"],["5","Statistics"],["6","Table"],
@@ -87,9 +87,9 @@
     if(!page)return;
     screen.classList.add("lcd-menu-mode");
     root.hidden=false;root.replaceChildren();
-    root.classList.toggle("two-columns",page==="angle"||page==="hyperbolic");
+    root.classList.toggle("two-columns",page==="hyperbolic");
     const grid=document.createElement("div");
-    grid.className=(page==="angle"||page==="hyperbolic")?"angle-grid":"option-list";
+    grid.className=page==="hyperbolic"?"angle-grid":"option-list";
     grid.setAttribute("role","group");
     for(const [number,label] of items()){
       const button=document.createElement("button");
@@ -110,7 +110,7 @@
       marker.setAttribute("aria-label","Setup page "+(setupPage+1)+" of 3");
       root.appendChild(marker);
     }else root.classList.remove("setup-paged");
-    if(page==="angle"){
+    if(false&&page==="angle"){
       const arrow=document.createElement("span");
       arrow.className="angle-mark";
       arrow.textContent="◀";
@@ -182,7 +182,7 @@
 
   root.addEventListener("click",event=>{
     const button=event.target.closest("button[data-option]");
-    if(button)choose(button.dataset.option);
+    if(button){event.preventDefault();event.stopPropagation();choose(button.dataset.option);}
   });
   keypad.addEventListener("click",event=>{
     const button=event.target.closest("button[data-key]");if(!button)return;

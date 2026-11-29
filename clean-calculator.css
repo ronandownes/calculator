@@ -182,3 +182,19 @@ html body[data-learning-focus="indices"] .wc-focus-hidden{visibility:hidden!impo
 html body[data-learning-focus="indices"] #keys .wc-hide-secondary .upper,
 html body[data-learning-focus="indices"] #keys .alpha-legend,
 html body[data-learning-focus="indices"] .device button.wc-hide-secondary::before{visibility:hidden!important}
+
+/* Settings are appearance and learning focus only. */
+html body .skin-rail .size-choice,html body .menu-sidebar .menu-view-picker,
+html body .skin-rail .calculator-type-tabs,html body .menu-sidebar .calculator-type-tabs,
+html body .skin-rail .shift-freeze,html body .menu-sidebar .shift-freeze{display:none!important}
+html body .skin-rail .wc-case-palette,html body .menu-sidebar .wc-case-palette{display:grid;gap:8px;margin:0 0 12px}
+html body .skin-rail .wc-case-palette .model-palette,html body .menu-sidebar .wc-case-palette .model-palette{display:flex!important;justify-content:space-between;gap:5px;width:100%;padding:6px 2px}
+.wc-tone{justify-content:center;gap:8px!important}
+.wc-tone button{flex:0 0 48px!important;height:43px;display:grid;place-items:center;padding:7px!important}
+.wc-tone svg{width:26px;height:26px}
+html body .skin-rail .wc-advanced-colours[open] .shift-colour-picker,
+html body .menu-sidebar .wc-advanced-colours[open] .menu-shift-picker{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;gap:12px 7px;padding:10px 2px}
+html body .skin-rail .wc-advanced-colours:not([open]) .shift-colour-picker,
+html body .menu-sidebar .wc-advanced-colours:not([open]) .menu-shift-picker{display:none!important}
+html body .calculator .screen.lcd-menu-mode .lcd-menu{position:relative;z-index:5;pointer-events:auto!important}
+html body .calculator .screen.lcd-menu-mode .lcd-menu button{pointer-events:auto!important;cursor:pointer}

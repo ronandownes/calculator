@@ -87,12 +87,14 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
 
 .wc-quick-links{display:flex;gap:8px;font:12px Arial,sans-serif}.wc-quick-links a{color:#40566a;text-decoration:none}.wc-quick-links a:hover{text-decoration:underline}.wc-focus-top{display:flex;align-items:center;gap:4px;font:12px Arial,sans-serif}.wc-focus-top select{font:12px Arial,sans-serif;padding:3px;border:1px solid #9da8b1;border-radius:4px;background:#fff;color:#222}header.minimized #minimizeToolbar{margin-left:0}.top .heading{margin-right:auto}@media(max-width:450px){.wc-quick-links{display:none}.wc-focus-top{font-size:11px}}
 
+
+#fitBoth,#fitWidthBoth{display:none!important}.options [data-appearance-tone]{display:grid;place-items:center;padding:5px 8px}.options [data-appearance-tone] svg{width:23px;height:23px}
 </style><link rel="stylesheet" href="workspace.css?v=3">
 </head>
 <body>
 <header class="minimized">
  <div class="top">
-  <span class="heading"><img src="../brand-inline.svg?v=2" alt="Well Connected Maths" width="68" height="14"><span>Calculators</span></span><nav class="wc-quick-links" aria-label="Well Connected Maths"><a href="https://ronandownes.github.io/apps/">Apps</a><a href="https://ronandownes.github.io/book/">Book</a></nav><button type="button" id="backBoth" hidden title="Return to double view">← Both calculators</button><button type="button" id="workspaceToggle" aria-pressed="false" title="Show or hide the enlarged live display" hidden>Display</button><label class="wc-focus-top" for="angleBoth">Angle <select id="angleBoth"><option value="deg">Degrees</option><option value="rad">Radians</option><option value="grad">Gradians</option><option value="mixed" disabled>Different units</option></select></label><label class="wc-focus-top" for="focusBoth">Focus <select id="focusBoth"><option value="full">All functions</option><option value="trig">Trigonometry</option><option value="indices">Indices</option></select></label><button type="button" id="minimizeToolbar" aria-label="Show presentation controls" aria-pressed="true" title="Presentation controls">⚙</button>
+  <span class="heading"><img src="../brand-inline.svg?v=2" alt="Well Connected Maths" width="68" height="14"><span>Calculators</span></span><button type="button" id="backBoth" hidden title="Return to double view">← Both calculators</button><button type="button" id="workspaceToggle" aria-pressed="false" title="Show or hide the enlarged live display" hidden>Display</button><label class="wc-focus-top" for="angleBoth">Angle <select id="angleBoth"><option value="deg">Degrees</option><option value="rad">Radians</option><option value="grad">Gradians</option><option value="mixed" disabled>Different units</option></select></label><label class="wc-focus-top" for="focusBoth">Focus <select id="focusBoth"><option value="full">All functions</option><option value="trig">Trigonometry</option><option value="indices">Indices</option></select></label><button type="button" id="minimizeToolbar" aria-label="Show presentation controls" aria-pressed="true" title="Presentation controls">⚙</button>
   <nav class="tabs" role="group" aria-label="Calculator viewing mode">
    <button type="button" data-view="scientific" aria-pressed="false">Scientific</button>
    <button type="button" data-view="menu" aria-pressed="false">Menu-driven</button>
@@ -100,7 +102,7 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
   </nav>
   <div class="options">
    <button type="button" id="sync" aria-pressed="true" aria-label="Dual Control linked. Click to operate independently" title="Mirror supported actions in both directions">Dual Control</button>
-   <button type="button" id="reset">Clear both</button><button type="button" data-appearance-tone="light">Day</button><button type="button" data-appearance-tone="dark">Night</button><button type="button" id="fitBoth" aria-pressed="true">Fit height</button><button type="button" id="fitWidthBoth" aria-pressed="false">Fit width</button>
+   <button type="button" id="reset">Clear both</button><button type="button" data-appearance-tone="light" aria-label="Day mode" title="Day mode"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg></button><button type="button" data-appearance-tone="dark" aria-label="Night mode" title="Night mode"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.9 15.2A9.4 9.4 0 0 1 8.8 3.1a9.5 9.5 0 1 0 12.1 12.1Z"/></svg></button><button type="button" id="fitBoth" aria-pressed="true">Fit height</button><button type="button" id="fitWidthBoth" aria-pressed="false">Fit width</button>
   </div>
  </div>
  <div class="sub"><span id="message" role="status" aria-live="polite">Loading both calculators…</span><span id="viewHint">Fit height keeps both devices entirely visible.</span></div>
@@ -112,11 +114,11 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
 <main class="panels mode-both" id="panels" aria-label="Calculator comparison">
  <section class="pane" id="scientific-pane">
   <div class="pane-head"><h2>Scientific calculator</h2><button class="focus-view" type="button" data-focus-view="scientific" aria-label="Show only scientific calculator" title="Focus scientific calculator">⛶</button></div>
-  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=11&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=12&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
  <section class="pane" id="menu-pane">
   <div class="pane-head"><h2>Menu-driven calculator</h2><button class="focus-view" type="button" data-focus-view="menu" aria-label="Show only menu-driven calculator" title="Focus menu-driven calculator">⛶</button></div>
-  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=11&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=12&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
 </main>
 <p class="note" id="comparisonNote">Supported two-way examples: numbers, arithmetic, proper fraction templates, navigation between numerator and denominator, roots, powers, sin/cos/tan, inverse trig, and EXE/=. Different key sequences are shown when needed. Other modes and specialist functions stay independent rather than giving a potentially incorrect match. For trigonometry, use the same angle unit on both calculators.</p>
@@ -201,8 +203,32 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
  let commonFocus=["trig","indices"].includes(initialFocus)?initialFocus:"full";
  const angleBoth=document.getElementById("angleBoth");
  let chosenAngle=null;
- function refreshAngle(){const a=Object.keys(frames).filter(k=>ready[k]&&(mode==="both"||mode===k)).map(k=>frames[k].contentDocument.getElementById(k==="scientific"?"mode":"angle")?.textContent.trim()[0]);if(a.length)angleBoth.value=a.every(x=>x===a[0])?({D:"deg",R:"rad",G:"grad"}[a[0]]||"deg"):"mixed";}
- angleBoth.addEventListener("change",()=>{chosenAngle=angleBoth.value;for(const k of Object.keys(frames))if(ready[k]&&(mode==="both"||mode===k))frames[k].contentWindow.wcEngine?.setAngle(chosenAngle);refreshAngle();});
+ const lastAngle={scientific:null,menu:null};
+ const readAngle=k=>frames[k].contentWindow?.wcEngine?.getAngle?.();
+ function refreshAngle(){
+   const a=Object.keys(frames).filter(k=>ready[k]&&(mode==="both"||mode===k)).map(readAngle).filter(Boolean);
+   if(a.length)angleBoth.value=a.every(x=>x===a[0])?a[0]:"mixed";
+ }
+ function applyAngle(k,unit){
+   if(!ready[k])return;
+   lastAngle[k]=unit;
+   if(readAngle(k)!==unit)frames[k].contentWindow?.wcEngine?.setAngle(unit);
+ }
+ function angleChanged(kind){
+   const unit=readAngle(kind);
+   if(!["deg","rad","grad"].includes(unit))return;
+   if(unit!==lastAngle[kind]){
+     lastAngle[kind]=unit;
+     if(sync){chosenAngle=unit;for(const k of Object.keys(frames))if(k!==kind)applyAngle(k,unit);}
+   }
+   refreshAngle();
+ }
+ angleBoth.addEventListener("change",()=>{
+   const unit=angleBoth.value;if(!["deg","rad","grad"].includes(unit))return;
+   if(sync||mode==="both")chosenAngle=unit;
+   for(const k of Object.keys(frames))if(sync||mode==="both"||mode===k)applyAngle(k,unit);
+   refreshAngle();
+ });
  focusBoth.value=commonFocus;
  function applyAppearance(kind){
    const api=frames[kind].contentWindow?.wcAppearance;
@@ -302,6 +328,7 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
  document.querySelectorAll("[data-focus-view]").forEach(button=>button.addEventListener("click",()=>chooseView(mode===button.dataset.focusView?"both":button.dataset.focusView)));
  syncButton.addEventListener("click",()=>{
    sync=!sync;
+   if(sync){const source=mode==="menu"?"menu":"scientific";const unit=readAngle(source);if(unit){chosenAngle=unit;for(const k of Object.keys(frames))applyAngle(k,unit);refreshAngle();}}
    syncButton.setAttribute("aria-pressed",String(sync));
    syncButton.textContent=sync?"Dual Control":"Decoupled — link inputs";
    syncButton.setAttribute("aria-label",sync?"Decouple inputs":"Link inputs");
@@ -514,9 +541,10 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
    }
    ready[kind]=true;
    applyAppearance(kind);
-   if(chosenAngle&&mode==="both")frame.contentWindow.wcEngine?.setAngle(chosenAngle);
+   lastAngle[kind]=readAngle(kind);
+   if(chosenAngle&&sync)applyAngle(kind,chosenAngle);
    refreshAngle();
-   const angleNode=doc.getElementById(kind==="scientific"?"mode":"angle");if(angleNode)new MutationObserver(refreshAngle).observe(angleNode,{childList:true,subtree:true,characterData:true});
+   const angleNode=doc.getElementById(kind==="scientific"?"mode":"angle");if(angleNode)new MutationObserver(()=>angleChanged(kind)).observe(angleNode,{childList:true,subtree:true,characterData:true});
    doc.addEventListener("wc-focus-change",()=>{
      const selected=frames[kind].contentWindow?.wcFocus?.get();
      if(!selected||selected===commonFocus)return;
