@@ -6,15 +6,30 @@ if(!panels||!toggle)return;
 let preference=null,view=location.hash.slice(1)||"both";
 const data={};
 const clamp=(x,lo,hi)=>Math.min(Math.max(x,lo),Math.max(lo,hi));
+function resetLayout(item){
+ item.host.style.removeProperty("--wc-device-width");
+ item.splitter.setAttribute("aria-valuenow",String(view==="both"?48:42));
+ for(const el of [item.frame,item.panel,item.sequence]){
+   for(const prop of ["left","top","width","height"])if(el!==item.frame||!["width","height"].includes(prop))el.style.removeProperty(prop);
+ }
+ item.keyScale=1;
+ fitKeys(item);
+}
+function fitKeys(item){
+ const w=item.history.clientWidth,h=item.history.clientHeight;
+ if(!w||!h)return;
+ const size=clamp(Math.min(w/7,h/3.7)*item.keyScale,16,112);
+ item.sequence.style.setProperty("--wc-key-font",Math.round(size)+"px");
+}
 function updateMode(){
  const on=preference===null?(view!=="both"&&innerWidth>=700):preference;
  panels.classList.toggle("wc-workspace",on);toggle.setAttribute("aria-pressed",String(on));
- for(const item of Object.values(data)){item.frame.style.left="";item.frame.style.top="";item.panel.style.left="";item.panel.style.top="";item.panel.style.width="";item.panel.style.height="";}
+ for(const item of Object.values(data))resetLayout(item);
  resize();
 }
 function resize(){
  panels.style.setProperty("--wc-header-height",header.offsetHeight+"px");
- for(const item of Object.values(data)){item.frame.contentWindow?.dispatchEvent(new Event("resize"));fitText(item)}
+ for(const item of Object.values(data)){item.frame.contentWindow?.dispatchEvent(new Event("resize"));fitText(item);fitKeys(item)}
 }
 toggle.addEventListener("click",()=>{preference=!panels.classList.contains("wc-workspace");updateMode()});
 panels.addEventListener("wc-view-change",e=>{view=e.detail;updateMode()});
@@ -56,6 +71,7 @@ function log(item,label){
  if(["AC","Clear"].includes(label))item.chips.replaceChildren();
  const chip=document.createElement("span");chip.className="wc-key-chip";chip.textContent=label;item.chips.append(chip);
  while(item.chips.children.length>200)item.chips.firstElementChild.remove();
+ fitKeys(item);
  item.history.scrollTop=item.history.scrollHeight;
 }
 function labelFor(item,b){
@@ -91,6 +107,32 @@ function attach(item){
  });
  refresh(item);
 }
+function split(item){
+ const {host,splitter,frame,panel,sequence}=item;
+ let dragging=false;
+ function change(percent){
+   const value=clamp(percent,23,76);
+   host.style.setProperty("--wc-device-width",value+"%");
+   splitter.setAttribute("aria-valuenow",String(Math.round(value)));
+   // Re-dock floating panels to the new divider, retaining their independent heights.
+   frame.style.left="";frame.style.top="";
+   for(const el of [panel,sequence]){el.style.removeProperty("left");el.style.removeProperty("width");}
+   frame.contentWindow?.dispatchEvent(new Event("resize"));fitText(item);fitKeys(item);
+ }
+ splitter.addEventListener("pointerdown",e=>{
+   if(e.button!==0)return;dragging=true;splitter.setPointerCapture(e.pointerId);
+   splitter.classList.add("wc-splitting");e.preventDefault();
+ });
+ splitter.addEventListener("pointermove",e=>{
+   if(dragging)change((e.clientX-host.getBoundingClientRect().left)/host.clientWidth*100);
+ });
+ for(const event of ["pointerup","pointercancel","lostpointercapture"])splitter.addEventListener(event,()=>{dragging=false;splitter.classList.remove("wc-splitting")});
+ splitter.addEventListener("keydown",e=>{
+   if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+   const current=frame.getBoundingClientRect().width/host.clientWidth*100;
+   change(e.key==="Home"?23:e.key==="End"?76:current+(e.key==="ArrowRight"?3:-3));e.preventDefault();
+ });
+}
 function movable(handle,element,host){
  let drag=null;
  handle.addEventListener("pointerdown",e=>{
@@ -117,13 +159,18 @@ for(const kind of ["scientific","menu"]){
  const reset=document.createElement("button");reset.className="wc-dock-reset";reset.textContent="Reset layout";
  head.insertBefore(drag,head.lastElementChild);head.insertBefore(reset,head.lastElementChild);
  const panel=document.createElement("aside");panel.className="wc-lcd-panel";panel.setAttribute("aria-label","Live enlarged calculator display");
- panel.innerHTML='<div class="wc-lcd-head" tabindex="0" aria-label="Drag to move display or use arrow keys"><span>⠿ Live display</span><button type="button" class="wc-clear-sequence">Clear keys</button></div><div class="wc-live-lcd"><div class="wc-live-indicators"></div><div class="wc-live-expression"></div><div class="wc-live-result"></div><div class="wc-live-menu" hidden></div></div><div class="wc-key-history"><strong>Keys pressed</strong><div class="wc-key-chips"></div></div>';
- host.append(panel);
- const item=data[kind]={kind,frame,panel,live:panel.querySelector(".wc-live-lcd"),expression:panel.querySelector(".wc-live-expression"),result:panel.querySelector(".wc-live-result"),menu:panel.querySelector(".wc-live-menu"),indicators:panel.querySelector(".wc-live-indicators"),chips:panel.querySelector(".wc-key-chips"),history:panel.querySelector(".wc-key-history")};
- movable(drag,frame,host);movable(panel.querySelector(".wc-lcd-head"),panel,host);
- reset.addEventListener("click",()=>{frame.style.left="";frame.style.top="";panel.style.left="";panel.style.top="";panel.style.width="";panel.style.height="";resize()});
- panel.querySelector(".wc-clear-sequence").addEventListener("click",()=>item.chips.replaceChildren());
+ panel.innerHTML='<div class="wc-lcd-head" tabindex="0" aria-label="Drag to move display or use arrow keys"><span>⠿ Live display</span></div><div class="wc-live-lcd"><div class="wc-live-indicators"></div><div class="wc-live-expression"></div><div class="wc-live-result"></div><div class="wc-live-menu" hidden></div></div>';
+ const sequence=document.createElement("aside");sequence.className="wc-sequence-panel";sequence.setAttribute("aria-label","Key sequence");
+ sequence.innerHTML='<div class="wc-lcd-head" tabindex="0" aria-label="Drag to move key sequence or use arrow keys"><span>⠿ Key sequence</span><div class="wc-sequence-size"><button type="button" data-key-size="smaller" aria-label="Smaller keys">−</button><button type="button" data-key-size="larger" aria-label="Larger keys">+</button><button type="button" class="wc-clear-sequence">Clear</button></div></div><div class="wc-key-history"><div class="wc-key-chips" aria-live="polite"></div></div>';
+ const splitter=document.createElement("div");splitter.className="wc-splitter";splitter.tabIndex=0;splitter.setAttribute("role","separator");splitter.setAttribute("aria-orientation","vertical");splitter.setAttribute("aria-label","Resize calculator and display areas");splitter.setAttribute("aria-valuemin","23");splitter.setAttribute("aria-valuemax","76");splitter.setAttribute("aria-valuenow","42");splitter.title="Drag left or right to change emphasis";
+ host.append(panel,sequence,splitter);
+ const item=data[kind]={kind,frame,host,panel,sequence,splitter,keyScale:1,live:panel.querySelector(".wc-live-lcd"),expression:panel.querySelector(".wc-live-expression"),result:panel.querySelector(".wc-live-result"),menu:panel.querySelector(".wc-live-menu"),indicators:panel.querySelector(".wc-live-indicators"),chips:sequence.querySelector(".wc-key-chips"),history:sequence.querySelector(".wc-key-history")};
+ movable(drag,frame,host);movable(panel.querySelector(".wc-lcd-head"),panel,host);movable(sequence.querySelector(".wc-lcd-head"),sequence,host);split(item);
+ reset.addEventListener("click",()=>{resetLayout(item);resize()});
+ sequence.querySelector(".wc-clear-sequence").addEventListener("click",()=>item.chips.replaceChildren());
+ sequence.querySelectorAll("[data-key-size]").forEach(b=>b.addEventListener("click",()=>{item.keyScale=clamp(item.keyScale*(b.dataset.keySize==="larger"?1.2:1/1.2),.35,3);fitKeys(item)}));
  new ResizeObserver(()=>fitText(item)).observe(panel);
+ new ResizeObserver(()=>fitKeys(item)).observe(sequence);
  frame.addEventListener("load",()=>attach(item));
  if(frame.contentDocument?.readyState==="complete")attach(item);
 }

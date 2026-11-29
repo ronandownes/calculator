@@ -28,3 +28,50 @@
 .panels.mode-both.wc-workspace .pane iframe{width:var(--wc-device-width,48%)}
 .panels.mode-both .wc-lcd-panel{left:49%;width:50%;height:70%}
 @media(max-width:700px){.panels.wc-workspace .pane iframe{width:var(--wc-device-width,100%)}.panels.wc-workspace .wc-lcd-panel{top:30px;left:35%;width:64%;height:40%;min-width:120px;min-height:130px;opacity:.97}.wc-live-lcd{margin:4px;border-width:4px;padding:6px}.wc-live-indicators{font-size:10px}}
+
+/* Three independent teaching surfaces, with a split that can be adjusted live. */
+.panels.wc-workspace .pane{
+ --wc-device-width:42%;--wc-side-left:calc(var(--wc-device-width) + 10px);
+ --wc-side-width:calc(100% - var(--wc-side-left) - 8px);
+}
+.panels.mode-both.wc-workspace .pane{--wc-device-width:48%}
+.panels.wc-workspace .pane iframe{width:var(--wc-device-width)}
+.panels.wc-workspace .wc-lcd-panel,
+.panels.wc-workspace .wc-sequence-panel{
+ position:absolute;left:var(--wc-side-left);width:var(--wc-side-width);
+ min-width:0;max-width:100%;resize:both;overflow:auto;
+ border:1px solid #a4aea7;border-radius:10px;background:#f9faf9;
+ box-shadow:0 3px 12px #0002;z-index:3;
+}
+.panels.wc-workspace .wc-lcd-panel{top:34px;height:calc((100% - 48px)*.48);min-height:100px}
+.wc-sequence-panel{display:none}
+.panels.wc-workspace .wc-sequence-panel{
+ display:flex;flex-direction:column;top:calc(34px + (100% - 48px)*.48 + 8px);
+ height:calc((100% - 48px)*.52 - 8px);min-height:100px;
+}
+.wc-sequence-panel .wc-key-history{flex:1;min-height:0;max-height:none;padding:clamp(8px,1.4vw,24px);overflow:auto}
+.wc-sequence-panel .wc-key-chips{display:flex;align-items:flex-start;align-content:flex-start;flex-wrap:wrap;gap:.32em;font-size:var(--wc-key-font,36px)}
+.wc-sequence-panel .wc-key-chip{
+ display:inline-flex;align-items:center;justify-content:center;
+ font-size:inherit;font-weight:600;line-height:1.1;min-width:1.35em;min-height:1.3em;
+ padding:.15em .33em;border-radius:.18em;border:1px solid #aeb6bc;border-bottom-width:3px;
+ background:#fff;color:#18222b;overflow-wrap:anywhere;max-width:100%;
+}
+.wc-sequence-panel .wc-key-chips:empty::after{content:"Keys will appear here as you press them.";font:14px Arial,sans-serif;color:#64717b}
+.wc-splitter{display:none}
+.panels.wc-workspace .wc-splitter{
+ display:flex;align-items:center;justify-content:center;position:absolute;z-index:6;
+ left:calc(var(--wc-device-width) - 4px);top:30px;bottom:8px;width:13px;
+ cursor:col-resize;touch-action:none;user-select:none;border:0;background:transparent;padding:0;
+}
+.wc-splitter::before{content:"";width:5px;height:60px;border-radius:4px;background:#9da8b0}
+.wc-splitter:hover::before,.wc-splitter:focus-visible::before,.wc-splitter.wc-splitting::before{background:#315b7b}
+.wc-sequence-size{display:flex;align-items:center;gap:5px;cursor:auto}
+.wc-sequence-size button{min-width:26px;font-size:16px;padding:0 5px}
+@media(max-width:700px){
+ .panels.wc-workspace .pane,.panels.mode-both.wc-workspace .pane{--wc-device-width:48%}
+ .panels.wc-workspace .wc-lcd-panel{opacity:1}
+ .panels.wc-workspace .wc-sequence-panel{min-height:95px}
+ .wc-sequence-panel .wc-key-history{padding:6px}
+ .wc-sequence-size button{min-width:18px;font-size:12px}
+}
