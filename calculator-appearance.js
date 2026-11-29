@@ -11,7 +11,7 @@
  function notify(){document.dispatchEvent(new Event("wc-appearance-change"))}
  function update(){
    toneButtons.forEach(b=>b.setAttribute("aria-pressed",String(body.dataset.caseFamily==="neutral"&&b.dataset.wcTone===body.dataset.caseTone)));
-   for(const b of colours){const selected=b.getAttribute("aria-pressed")==="true";const dark=selected&&body.dataset.caseTone==="dark";b.dataset.wcSwatchTone=dark?"dark":"light";b.innerHTML=dark?star:sun;}
+   for(const b of colours){const selected=b.getAttribute("aria-pressed")==="true";const dark=selected&&body.dataset.caseTone==="dark";b.dataset.wcSwatchTone=dark?"dark":"light";b.innerHTML=dark?"":sun;}
 
  }
  function setTone(tone){
