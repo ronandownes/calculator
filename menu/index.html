@@ -2433,35 +2433,7 @@ setLedMode("rainbow");
  schedule();
 })();
 </script>
-<script>
-/* Dynamic LCD result typography, using maximum legible size per answer.
-   Changes only font size: never changes the answer or the calculator scale. */
-(()=>{
- const lcd=document.querySelector(".menu-fit-viewport .lcd");
- const display=document.getElementById("display");
- if(!lcd||!display)return;
- let queued=false;
- function fitResult(){
-   queued=false;
-   const answer=display.querySelector(".result");
-   if(!answer)return;
-   const expression=display.querySelector(".expression");
-   // All measurements are in native, unscaled CSS pixels.
-   const indicator=lcd.querySelector(".indicators");
-   const room=Math.max(40,lcd.clientHeight-(indicator?.offsetHeight||0)-(expression?.offsetHeight||0)-24);
-   const width=Math.max(45,display.clientWidth-5);
-   for(let px=Math.min(96,Math.max(42,Math.floor(room/1.1)));px>=30;px-=2){
-     answer.style.setProperty("--menu-answer-size",px+"px");
-     if(answer.scrollWidth<=width+3&&answer.offsetHeight<=room+4)break;
-   }
- }
- function schedule(){if(!queued){queued=true;requestAnimationFrame(fitResult)}}
- new MutationObserver(schedule).observe(display,{subtree:true,childList:true,characterData:true});
- new ResizeObserver(schedule).observe(lcd);
- document.fonts?.ready.then(schedule);
- schedule();
-})();
-</script>
+<script src="../lcd-autofit.js?v=6"></script>
 <script src="../result-focus.js?v=1"></script>
 <script src="../calculator-gestures.js?v=1"></script>
 <script>
