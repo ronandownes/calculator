@@ -92,7 +92,7 @@ teachingStyle.textContent=`
 document.head.append(teachingStyle);
 const controlsMarkup='<button type="button" data-round="truncate">Truncate</button><button type="button" data-round="round">Round</button><select aria-label="Decimal places" title="Decimal places">'+Array.from({length:10},(_,n)=>'<option value="'+n+'">'+n+' dp</option>').join("")+'</select>';
 const dualControls=document.createElement("div");dualControls.className="wc-round-controls wc-dual-controls";dualControls.innerHTML=controlsMarkup;dualControls.hidden=view!=="both";
-header.querySelector(".top").insertBefore(dualControls,document.getElementById("minimizeToolbar"));
+header.querySelector(".options").append(dualControls);
 function decimalParts(raw){
  const m=raw.trim().replace(/−/g,"-").match(/^([+-]?)(\d+)(?:\.(\d*))?(?:e([+-]?\d+))?$/i);
  if(!m)return null;
@@ -121,7 +121,7 @@ function renderLesson(lesson,parts,stage){
    if(stage==="round"){const arrow=span(add?"↑":"↓","boundary");arrow.title=add?"Increase the last retained place":"Keep the last retained place unchanged";arrow.setAttribute("aria-label",arrow.title);span(discard[0]+"…")}
    else span("…");
  }
- if(stage==="round"){span("≈ "+rounded,"approx");span(add?"Increase the retained magnitude by one unit.":"Keep the retained digits unchanged.","why")}
+ if(stage==="round"){span("≈ "+rounded+" ("+dp+" dp)","approx")}
 }
 function syncControls(controls,stage,available){
  controls.querySelector("select").value=String(dp);
@@ -135,7 +135,7 @@ function showRounding(item){
  if(parts&&singleStage){renderLesson(item.roundLesson,parts,singleStage);item.result.style.display="none";item.roundLesson.hidden=false;}
  const dualActive=view==="both"&&!!dualStage;
  item.dualLesson.hidden=!dualActive;
- if(dualActive){if(parts)renderLesson(item.dualLesson,parts,dualStage);else item.dualLesson.textContent="";}
+ if(dualActive){if(parts)renderLesson(item.dualLesson,parts,dualStage);else item.dualLesson.hidden=true;}
  syncControls(dualControls,dualStage,Object.values(data).some(x=>!!numericParts(x)));
  fitText(item);
 }
