@@ -18,19 +18,25 @@
     railButton.textContent=collapse?"⚙":"×";
     railButton.setAttribute("aria-expanded",String(!collapse));
     railButton.setAttribute("aria-label",collapse?"Show calculator controls":"Hide calculator controls");
-    // Do not retain a cropped magnification when controls are hidden.
-    requestAnimationFrame(()=>{
-      if(mode==="compact")fitCompact();
-      else if(mode==="height")fitHeight();
-      else if(mode==="width")fitWidth();
-      else draw();
-    });
+    if(!collapse){
+      beforeSettings={mode,scale,left:viewport.scrollLeft,top:viewport.scrollTop};
+      requestAnimationFrame(fitHeight);
+    }else{
+      const saved=beforeSettings;beforeSettings=null;
+      requestAnimationFrame(()=>{
+        if(!saved){fitHeight();return;}
+        if(saved.mode==="compact")fitCompact();
+        else if(saved.mode==="height")fitHeight();
+        else if(saved.mode==="width")fitWidth();
+        else{mode=saved.mode;scale=saved.scale;measure();draw();viewport.scrollTo(saved.left,saved.top);}
+      });
+    }
   });
 
   if(!viewport||!stage||!calculator||!fit||!plus||!minus)return;
 
-  const MIN=0.25,MAX=5,clamp=x=>Math.min(MAX,Math.max(MIN,x));
-  let scale=1;
+  const MIN=0.15,MAX=5,clamp=x=>Math.min(MAX,Math.max(MIN,x));
+  let scale=1,beforeSettings=null;
   // Start compact so the instrument leaves breathing room for the surrounding page.
   // Fit height / fit width remain deliberate, full-size user choices.
   let mode="height";

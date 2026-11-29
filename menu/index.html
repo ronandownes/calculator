@@ -1030,7 +1030,7 @@ body[data-menu-shift-colour="neutral"]{--menu-shift:#535b65;--menu-shift-dark:#d
 .lcd .indicators #screen-hint:empty{display:none}
 body.calc-mode-active .lcd .indicators #calc-root-indicator{display:block}
 body:not(.calc-mode-active) .lcd .indicators #angle{margin-left:auto}
-</style><link rel="stylesheet" href="../calculator-colour-families.css?v=2"><style id="hide-colour-status">.skin-rail .skin-status[hidden],.menu-sidebar .skin-status[hidden]{display:none!important}</style><link rel="stylesheet" href="../clean-calculator.css?v=6"></head>
+</style><link rel="stylesheet" href="../calculator-colour-families.css?v=2"><style id="hide-colour-status">.skin-rail .skin-status[hidden],.menu-sidebar .skin-status[hidden]{display:none!important}</style><link rel="stylesheet" href="../clean-calculator.css?v=7"></head>
 <body class="menu-light menu-rail-collapsed">
 <div class="menu-layout">
 <aside class="menu-sidebar" aria-label="Calculator selection">
@@ -2291,7 +2291,17 @@ setLedMode("rainbow");
    railToggle.textContent=collapsed?"⚙":"×";
    railToggle.setAttribute("aria-expanded",String(!collapsed));
    railToggle.setAttribute("aria-label",collapsed?"Show calculator controls":"Hide calculator controls");
-   requestAnimationFrame(()=>{if(mode==="width"&&!collapsed)mode="height";fit();});
+   if(!collapsed){
+     beforeSettings={mode,manualScale,left:stage.scrollLeft,top:stage.scrollTop};
+     requestAnimationFrame(()=>setMode("height"));
+   }else{
+     const saved=beforeSettings;beforeSettings=null;
+     requestAnimationFrame(()=>{
+       if(!saved){setMode("height");return;}
+       mode=saved.mode;manualScale=saved.manualScale;fit();
+       stage.scrollTo(saved.left,saved.top);
+     });
+   }
  });
 
  const fitW=document.getElementById("menuFitWidth");
@@ -2299,18 +2309,18 @@ setLedMode("rainbow");
  const full=document.getElementById("menuFullScreen");
  const exit=document.getElementById("menuExitFullScreen");
  if(!stage||!shell||!fitH||!fitW||!zoom||!full||!exit)return;
- const naturalWidth=500,clamp=(x)=>Math.max(.4,Math.min(6,x));
- let mode="height",manualScale=1,scale=1,pending=false,drag=null;
+ const naturalWidth=500,clamp=(x)=>Math.max(.15,Math.min(6,x));
+ let mode="height",manualScale=1,scale=1,pending=false,drag=null,beforeSettings=null;
  let priorMode="height",priorScale=1,priorX=0,priorY=0;
  function fit(){
    pending=false;
    shell.style.transform="none";
    const naturalHeight=Math.max(100,shell.offsetHeight);
-   const availableWidth=Math.max(180,stage.clientWidth);
+   const availableWidth=Math.max(1,stage.clientWidth);
    const windowHeight=window.visualViewport?.height||window.innerHeight;
    const availableHeight=Math.max(250,windowHeight-stage.getBoundingClientRect().top-8);
    const byWidth=availableWidth/naturalWidth;
-   const byHeight=Math.max(new URLSearchParams(location.search).has("compare")?.32:.66,Math.min(byWidth,availableHeight/naturalHeight));
+   const byHeight=Math.min(byWidth,availableHeight/naturalHeight);
    scale=clamp(mode==="height"?byHeight:mode==="width"?byWidth:
      mode==="detail"?byWidth*1.7:manualScale);
    shell.style.transform="scale("+scale+")";

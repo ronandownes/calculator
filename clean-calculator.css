@@ -150,3 +150,26 @@ html body .menu-fit-viewport #display .result math{font-size:inherit!important}
 html body .calc-viewport,html body .menu-fit-viewport{cursor:grab;max-width:none!important}
 html body .calc-viewport button,html body .menu-fit-viewport button{cursor:pointer}
 html body .calc-viewport.is-panning,html body .menu-fit-viewport.is-dragging{cursor:grabbing}
+
+/* Open settings reserve their own column; they never cover a working key.
+   Width is relative to this calculator's iframe, not the outer comparison. */
+html body{--wc-settings-width:min(212px,44vw);--wc-settings-space:calc(var(--wc-settings-width) + 12px)}
+html body:not(.rail-collapsed):not(.calc-presentation) .layout>.skin-rail,
+html body:not(.menu-rail-collapsed):not(.menu-presentation) .menu-layout>.menu-sidebar{
+ width:var(--wc-settings-width)!important;
+ min-width:0!important;margin:0!important;transform:none!important;
+ inset:36px auto 8px 5px!important;
+}
+html body:not(.rail-collapsed):not(.calc-presentation) .layout>.calc-viewport,
+html body:not(.menu-rail-collapsed):not(.menu-presentation) .menu-layout>.menu-fit-viewport{
+ width:calc(100% - var(--wc-settings-space))!important;
+ min-width:0!important;max-width:none!important;
+ margin:0 0 0 var(--wc-settings-space)!important;
+}
+@media(max-width:400px){
+ html body{--wc-settings-width:min(176px,45vw)}
+ html body:not(.rail-collapsed):not(.calc-presentation) .layout>.skin-rail,
+ html body:not(.menu-rail-collapsed):not(.menu-presentation) .menu-layout>.menu-sidebar{
+  padding:6px!important;
+ }
+}
