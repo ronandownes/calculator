@@ -1556,13 +1556,14 @@ setLedMode("rainbow");
   function mathSerial(nodes,fill=false){
     return nodes.map(n=>{
       if(n.type==="text")return n.value;
+      if(n.type==="root")return n.fn+"("+ (mathSerial(n.inside,fill)||(fill?"0":"")) +")";
       const top=mathSerial(n.top,fill)||(fill?"0":"");
       const bottom=mathSerial(n.bottom,fill)||(fill?"1":"");
       return "(("+top+")/("+bottom+"))";
     }).join("");
   }
   function mathIncomplete(nodes){
-    return nodes.some(n=>n.type==="frac"&&
+    return nodes.some(n=>n.type==="root"?(!n.inside.length||mathIncomplete(n.inside)):n.type==="frac"&&
       (!n.top.length||!n.bottom.length||mathIncomplete(n.top)||mathIncomplete(n.bottom)));
   }
   function mathCurrent(nodes,path){
@@ -1589,18 +1590,19 @@ setLedMode("rainbow");
         const selected=mathCurrent(node[which],path.concat([{node,slot:which}]));
         const children=mathNodeMarkup(node[which],path.concat([{node,slot:which}]));
         return '<mrow data-math-id="'+node.id+'" data-math-slot="'+which+'"'+
-          ' aria-label="'+(which==="top"?"Numerator":"Denominator")+'"'+
+          ' aria-label="'+(which==="inside"?"Radicand":which==="top"?"Numerator":"Denominator")+'"'+
           ' class="menu-math-slot'+(selected?' menu-math-selected':'')+'">'+
           (node[which].length?children:
             '<mtext class="menu-math-placeholder">□</mtext>'+children)+'</mrow>';
       }
-      out+='<mfrac linethickness="2.2px">'+slot("top")+slot("bottom")+'</mfrac>';
+      if(node.type==="root"){out+=node.fn==="cbrt"?'<mroot>'+slot("inside")+'<mn>3</mn></mroot>':'<msqrt>'+slot("inside")+'</msqrt>';}
+      else out+='<mfrac linethickness="2.2px">'+slot("top")+slot("bottom")+'</mfrac>';
     }
     return out;
   }
   function mathMarkup(){
     return '<math xmlns="http://www.w3.org/1998/Math/MathML" class="editable-fraction"'+
-      ' aria-label="Editable mathematical expression with numerator and denominator">'+
+      ' aria-label="Editable mathematical expression">'+
       '<mrow>'+mathNodeMarkup(state.mathEditor.nodes)+'</mrow></math>';
   }
   function mathSync(){
@@ -1642,6 +1644,10 @@ setLedMode("rainbow");
     ed.cursor=frac[slot].length;
     mathSync();
   }
+  function mathRoot(fn){
+    mathStart();const ed=state.mathEditor,list=mathList();const node={type:"root",fn,id:++mathId,inside:[]};
+    list.splice(ed.cursor,0,node);ed.path.push({node,slot:"inside"});ed.cursor=0;mathSync();
+  }
   function mathAppend(v){
     mathStart(v);
     const ed=state.mathEditor,list=mathList();
@@ -1663,7 +1669,8 @@ setLedMode("rainbow");
     if(forward){
       if(ed.cursor<list.length){
         const next=list[ed.cursor];
-        if(next.type==="frac"){
+        if(next.type==="root"){ed.path.push({node:next,slot:"inside"});ed.cursor=0;}
+        else if(next.type==="frac"){
           ed.path.push({node:next,slot:"top"});ed.cursor=0;
         }else ed.cursor++;
       }else if(ed.path.length){
@@ -1674,7 +1681,8 @@ setLedMode("rainbow");
     }else{
       if(ed.cursor>0){
         const prev=list[ed.cursor-1];
-        if(prev.type==="frac"){
+        if(prev.type==="root"){ed.path.push({node:prev,slot:"inside"});ed.cursor=prev.inside.length;}
+        else if(prev.type==="frac"){
           ed.path.push({node:prev,slot:"bottom"});ed.cursor=prev.bottom.length;
         }else ed.cursor--;
       }else if(ed.path.length){
@@ -1701,6 +1709,7 @@ setLedMode("rainbow");
       state.mathEditor=null;return false;
     }
     if(cmd==="fraction"){state.shift=false;mathFraction();return true;}
+    if(cmd==="sqrt"){const fn=state.shift?"cbrt":"sqrt";state.shift=false;mathRoot(fn);return true;}
     if(!state.mathEditor)return false;
     if(["settings","catalog","function","variables","tools","format"].includes(cmd))
       return false;
@@ -1713,7 +1722,7 @@ setLedMode("rainbow");
     if(cmd==="back"||cmd==="up"){mathMove(false);return true;}
     if(cmd==="exe"||cmd==="ok"){
       if(mathIncomplete(state.mathEditor.nodes)){
-        state.message="Complete the numerator and denominator";render();return true;
+        state.message="Complete the mathematical expression";render();return true;
       }
       state.expr=mathSerial(state.mathEditor.nodes);
       state.mathEditor.calculated=true;
@@ -1746,9 +1755,10 @@ setLedMode("rainbow");
     if(!state.mathEditor)return false;
     function find(list,path){
       for(const node of list){
-        if(node.type!=="frac")continue;
-        if(node.id===id)return path.concat([{node,slot}]);
-        for(const field of ["top","bottom"]){
+        if(node.type!=="frac"&&node.type!=="root")continue;
+        const fields=node.type==="root"?["inside"]:["top","bottom"];
+        if(node.id===id&&fields.includes(slot))return path.concat([{node,slot}]);
+        for(const field of fields){
           const p=find(node[field],path.concat([{node,slot:field}]));
           if(p)return p;
         }
@@ -2103,7 +2113,7 @@ setLedMode("rainbow");
       else{state.factorText=null;render();}
       return;
     }
-    if((cmd==="fraction"||state.mathEditor)&&mathPress(cmd))return;
+    if((cmd==="fraction"||cmd==="sqrt"||state.mathEditor)&&mathPress(cmd))return;
     if(state.logDraft){
       if(editLogDraft(cmd))return;
       if(!["shift","home","settings","catalog","format"].includes(cmd))return;
