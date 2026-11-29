@@ -6,14 +6,14 @@
  const picker=document.getElementById("wcFocus");
  if(!picker)return;
  const common=["0","1","2","3","4","5","6","7","8","9",".","+","−","×","÷","(",")","sqrt","square","sin","cos","tan","ans"];
- const allowed=new Set([...common,...(sci?["frac","^","negate","dms","sd","inversepower","DEL","AC","=","tenexp"]:["fraction","power","del","ac","exe","format","exp10","shift"])]);
+ const allowed=new Set([...common,...(sci?["frac","^","negate","dms","sd","inversepower","DEL","AC","=","tenexp"]:["fraction","power","del","ac","exe","format","exp10","shift","x","function","variables","catalog","tools"])]);
  const shiftedSci=new Set(["asin","acos","atan","pi","negate","=","+","−","right","reset","mixed","root"]);
  const shiftedMenu=new Set(["fraction","sin","cos","tan","7","+","−","exe","power","del"]);
  const controls=[...document.querySelectorAll(sci?"#keys button[data-key]":".cw-upper-keys button[data-cmd],.cw-number-keys button[data-cmd],.cw-functions button[data-cmd]")];
  const keyOf=b=>sci?b.dataset.key:b.dataset.cmd;
  const alpha=document.getElementById("alpha");
  const alphaGroup=alpha?.closest(".roundgroup");
- const hiddenFunctions=sci?[]:[...document.querySelectorAll(".cw-functions .cw-function")].filter(e=>!e.querySelector('[data-cmd="shift"]'));
+ const hiddenFunctions=[];
  const shifted=()=>sci?document.getElementById("shift")?.classList.contains("active"):body.classList.contains("shift-active");
  function set(value){
    if(!["full","trig"].includes(value))return;

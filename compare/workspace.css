@@ -1,0 +1,30 @@
+/* Independent classroom workspace: calculator and live LCD can be moved without reloading. */
+#workspaceToggle{font:600 12px Arial,sans-serif;border:1px solid #aeb8c1;border-radius:5px;background:#fff;color:#31465b;padding:5px 8px;cursor:pointer}
+#workspaceToggle[aria-pressed="true"]{background:#28445e;color:#fff}
+.panels.wc-workspace .pane{position:relative;isolation:isolate;overflow:hidden}
+.panels.wc-workspace .pane-head{height:26px}
+.panels.wc-workspace .pane iframe{position:absolute;left:0;top:26px;width:var(--wc-device-width,42%);z-index:1}
+.panels.wc-workspace .pane{height:calc(100dvh - var(--wc-header-height,44px))}
+.wc-lcd-panel{display:none;position:absolute;z-index:3;left:43%;top:40px;width:55%;height:70%;min-width:170px;min-height:180px;max-width:100%;max-height:calc(100% - 30px);overflow:auto;resize:both;background:#f9faf9;border:1px solid #a4aea7;border-radius:10px;box-shadow:0 3px 12px #0002}
+.panels.wc-workspace .wc-lcd-panel{display:flex;flex-direction:column}
+.wc-lcd-head{display:flex;justify-content:space-between;align-items:center;gap:5px;background:#f3f5f4;padding:6px 9px;font:600 12px Arial,sans-serif;border-bottom:1px solid #bdc5be;cursor:move;touch-action:none;user-select:none;flex:none}
+.wc-lcd-head button,.wc-device-handle,.wc-dock-reset{font:12px Arial,sans-serif;background:#fff;color:#31465b;border:1px solid #b9c2cb;border-radius:4px;padding:3px 6px;cursor:pointer}
+.wc-device-handle{cursor:move;touch-action:none;user-select:none;display:none}
+.wc-dock-reset{display:none}
+.panels.wc-workspace .wc-device-handle,.panels.wc-workspace .wc-dock-reset{display:inline-block}
+.wc-live-lcd{display:flex;flex-direction:column;justify-content:space-between;flex:1;min-height:70px;background:#d8e5d8;color:#17251b;padding:clamp(10px,2vw,32px);margin:8px;border:7px solid #161916;border-radius:12px;overflow:auto}
+.wc-live-indicators{font:600 14px Arial,sans-serif;align-self:flex-end}
+.wc-live-expression,.wc-live-result{font-family:"Cambria Math",Georgia,serif;line-height:1.12;white-space:nowrap;overflow:auto;min-height:0;max-width:100%;font-variant-numeric:lining-nums tabular-nums}
+.wc-live-result{text-align:right;font-weight:700}
+.wc-live-expression math,.wc-live-result math{font-size:inherit!important}
+.wc-live-menu{font:clamp(14px,2vw,25px)/1.3 Arial,sans-serif;overflow:auto}
+.wc-live-menu button{font:inherit;pointer-events:none}
+.wc-live-menu .menu-list{display:grid;gap:4px}
+.wc-live-menu .selected{outline:2px solid #25392b}
+.wc-key-history{padding:5px 10px 10px;flex:none;max-height:34%;overflow:auto}
+.wc-key-history strong{font:600 12px Arial,sans-serif;display:block;margin-bottom:5px}
+.wc-key-chips{display:flex;gap:5px;flex-wrap:wrap}
+.wc-key-chip{border:1px solid #aeb6bc;border-bottom-width:3px;border-radius:5px;padding:4px 7px;background:#fff;color:#18222b;font:600 15px Arial,sans-serif}
+.panels.mode-both.wc-workspace .pane iframe{width:var(--wc-device-width,48%)}
+.panels.mode-both .wc-lcd-panel{left:49%;width:50%;height:70%}
+@media(max-width:700px){.panels.wc-workspace .pane iframe{width:var(--wc-device-width,100%)}.panels.wc-workspace .wc-lcd-panel{top:30px;left:35%;width:64%;height:40%;min-width:120px;min-height:130px;opacity:.97}.wc-live-lcd{margin:4px;border-width:4px;padding:6px}.wc-live-indicators{font-size:10px}}

@@ -127,3 +127,26 @@ html body[data-learning-focus="trig"] .wc-focus-hidden{visibility:hidden!importa
 html body[data-learning-focus="trig"] #keys .wc-hide-secondary .upper,
 html body[data-learning-focus="trig"] #keys .alpha-legend{visibility:hidden!important}
 html body[data-learning-focus="trig"] .device button.wc-hide-secondary::before{visibility:hidden!important}
+
+/* Native keypad legends and the original-style navigation icons. */
+html body .calculator #keys button[data-key="cube"] .wc-colon-legend{
+ color:#e94c4c!important;font-size:19px!important;line-height:1!important;font-weight:900!important;
+ -webkit-text-fill-color:#e94c4c!important;
+}
+html body .calculator #keys button[data-key="cube"] .keyname math{font-size:inherit!important}
+html body .menu-fit-viewport .cw-functions .cw-function .cw-shift-key{
+ font-size:32px!important;font-weight:900!important;
+}
+html body .menu-fit-viewport .cw-control-deck .cw-control svg,
+html body .menu-fit-viewport .cw-page-rocker svg{display:block;width:65%;height:65%;margin:auto}
+html body .menu-fit-viewport .cw-upper-keys>button.key[data-shift-label]::before,
+html body .menu-fit-viewport .cw-number-keys>button.key[data-shift-label]::before{
+ left:3px!important;right:auto!important;text-align:left!important;transform-origin:left bottom!important;
+}
+html body .menu-fit-viewport #display .result{
+ margin-top:2px!important;line-height:1.04!important;
+}
+html body .menu-fit-viewport #display .result math{font-size:inherit!important}
+html body .calc-viewport,html body .menu-fit-viewport{cursor:grab;max-width:none!important}
+html body .calc-viewport button,html body .menu-fit-viewport button{cursor:pointer}
+html body .calc-viewport.is-panning,html body .menu-fit-viewport.is-dragging{cursor:grabbing}

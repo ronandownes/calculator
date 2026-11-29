@@ -1030,7 +1030,7 @@ body[data-menu-shift-colour="neutral"]{--menu-shift:#535b65;--menu-shift-dark:#d
 .lcd .indicators #screen-hint:empty{display:none}
 body.calc-mode-active .lcd .indicators #calc-root-indicator{display:block}
 body:not(.calc-mode-active) .lcd .indicators #angle{margin-left:auto}
-</style><link rel="stylesheet" href="../calculator-colour-families.css?v=2"><style id="hide-colour-status">.skin-rail .skin-status[hidden],.menu-sidebar .skin-status[hidden]{display:none!important}</style><link rel="stylesheet" href="../clean-calculator.css?v=5"></head>
+</style><link rel="stylesheet" href="../calculator-colour-families.css?v=2"><style id="hide-colour-status">.skin-rail .skin-status[hidden],.menu-sidebar .skin-status[hidden]{display:none!important}</style><link rel="stylesheet" href="../clean-calculator.css?v=6"></head>
 <body class="menu-light menu-rail-collapsed">
 <div class="menu-layout">
 <aside class="menu-sidebar" aria-label="Calculator selection">
@@ -1060,7 +1060,7 @@ body:not(.calc-mode-active) .lcd .indicators #angle{margin-left:auto}
     <div class="cw-control-deck" aria-label="Menu calculator navigation and controls">
       <div class="cw-aux-controls">
         <div class="cw-control-position"><span class="cw-label">ON</span><button type="button" class="cw-control cw-power" data-cmd="on" aria-label="On">⏻</button></div>
-        <div class="cw-control-position"><span class="cw-label">HOME</span><button type="button" class="cw-control" data-cmd="home" aria-label="Home">⌂</button></div>
+        <div class="cw-control-position"><span class="cw-label">HOME</span><button type="button" class="cw-control" data-cmd="home" aria-label="Home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 14L16 5 27 14V27H5Z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg></button></div>
         <div class="cw-control-position"><span class="cw-label">SETTINGS</span><button type="button" class="cw-control cw-settings" data-cmd="settings" aria-label="Settings">☷</button></div>
         <div class="cw-control-position"><span class="cw-label cw-hidden-label">BACK</span><button type="button" class="cw-control" data-cmd="back" aria-label="Back">↶</button></div>
       </div>
@@ -1072,8 +1072,8 @@ body:not(.calc-mode-active) .lcd .indicators #angle{margin-left:auto}
         <button type="button" data-cmd="down" class="cw-down" aria-label="Down">⌄</button>
       </div>
       <div class="cw-page-rocker" role="group" aria-label="Page scrolling">
-        <button type="button" data-cmd="page-up" aria-label="Page up">⌃⌃</button>
-        <button type="button" data-cmd="page-down" aria-label="Page down">⌄⌄</button>
+        <button type="button" data-cmd="page-up" aria-label="Page up"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 17L16 7 26 17 M6 26L16 16 26 26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" data-cmd="page-down" aria-label="Page down"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 6L16 16 26 6 M6 15L16 25 26 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
     <div class="cw-functions" role="group" aria-label="Menu calculator function controls">
@@ -1086,8 +1086,8 @@ body:not(.calc-mode-active) .lcd .indicators #angle{margin-left:auto}
     <div class="cw-upper-keys keys" aria-label="Scientific functions">
       <button class="key secondary" data-cmd="x" data-shift-label="QR">𝑥</button>
       <button class="key" data-cmd="fraction" data-shift-label="▣" aria-label="Fraction"><span class="fraction-key-glyph"><span>□</span><span>□</span></span></button>
-      <button class="key" data-cmd="sqrt" data-shift-label="∛" aria-label="Square root"><math aria-hidden="true"><msqrt><mi>x</mi></msqrt></math></button>
-      <button class="key" data-cmd="power" data-shift-label="x⁻¹"><math aria-hidden="true"><msup><mi>x</mi><mi>y</mi></msup></math></button>
+      <button class="key" data-cmd="sqrt" data-shift-label="∛" aria-label="Square root"><math aria-hidden="true"><msqrt><mo>□</mo></msqrt></math></button>
+      <button class="key" data-cmd="power" data-shift-label="x⁻¹"><math aria-hidden="true"><msup><mo>□</mo><mo>□</mo></msup></math></button>
       <button class="key" data-cmd="square" data-shift-label="log"><math aria-hidden="true"><msup><mi>x</mi><mn>2</mn></msup></math></button>
       <button class="key" data-cmd="log" data-shift-label="ln"><math aria-hidden="true"><msub><mi>log</mi><mi>a</mi></msub><mi>□</mi></math></button>
       <button class="key" data-cmd="ans">Ans</button>
@@ -2316,7 +2316,7 @@ setLedMode("rainbow");
    shell.style.transform="scale("+scale+")";
    shell.style.left=Math.max(0,(stage.clientWidth-naturalWidth*scale)/2)+"px";
    stage.classList.toggle("wc-fit-height",mode==="height");
-   stage.style.height=Math.ceil(Math.min(naturalHeight*scale,availableHeight))+"px";
+   stage.style.height=Math.ceil(availableHeight)+"px";
    // Scaled absolute-positioned shell contributes to scrollable extents.
    stage.classList.toggle("detail-zoom",mode==="detail"||mode==="manual"||document.body.classList.contains("menu-presentation"));
    for(const [b,k] of [[fitH,"height"],[fitW,"width"],[zoom,"detail"]])
@@ -2353,16 +2353,17 @@ setLedMode("rainbow");
  // Double/triple tap on blank case is now reserved for EXE and SHIFT+EXE.
  // Ctrl + mouse wheel magnifies the CALCULATOR (not browser page).
  stage.addEventListener("wheel",event=>{
-   if(!event.ctrlKey)return;
    event.preventDefault();
    const rect=stage.getBoundingClientRect();
-   const pointX=event.clientX-rect.left+stage.scrollLeft;
-   const pointY=event.clientY-rect.top+stage.scrollTop;
+   const shellRect=shell.getBoundingClientRect();
+   const pointX=event.clientX-shellRect.left;
+   const pointY=event.clientY-shellRect.top;
    const nx=pointX/scale,ny=pointY/scale;
-   manualScale=clamp(scale*Math.exp(-event.deltaY*.009));
+   manualScale=clamp(scale*Math.exp(-event.deltaY*.0025));
    mode="manual";fit();
-   stage.scrollLeft=nx*scale-(event.clientX-rect.left);
-   stage.scrollTop=ny*scale-(event.clientY-rect.top);
+   const moved=shell.getBoundingClientRect();
+   stage.scrollLeft+=moved.left+nx*scale-event.clientX;
+   stage.scrollTop+=moved.top+ny*scale-event.clientY;
  },{passive:false});
  stage.addEventListener("pointerdown",event=>{
    if(!stage.classList.contains("detail-zoom")||event.button!==0||
@@ -2411,14 +2412,13 @@ setLedMode("rainbow");
    const answer=display.querySelector(".result");
    if(!answer)return;
    const expression=display.querySelector(".expression");
-   const room=Math.max(32,display.clientHeight-(expression?.offsetHeight||0)-18);
+   // All measurements are in native, unscaled CSS pixels.
+   const indicator=lcd.querySelector(".indicators");
+   const room=Math.max(40,lcd.clientHeight-(indicator?.offsetHeight||0)-(expression?.offsetHeight||0)-24);
    const width=Math.max(45,display.clientWidth-5);
-   for(let px=112;px>=26;px-=2){
+   for(let px=Math.min(96,Math.max(42,Math.floor(room/1.1)));px>=30;px-=2){
      answer.style.setProperty("--menu-answer-size",px+"px");
-     const math=answer.querySelector("math");
-     const w=Math.max(answer.scrollWidth,math?.getBoundingClientRect().width||0);
-     const h=Math.max(answer.scrollHeight,math?.getBoundingClientRect().height||0);
-     if(w<=width+1&&h<=room+1)break;
+     if(answer.scrollWidth<=width+3&&answer.offsetHeight<=room+4)break;
    }
  }
  function schedule(){if(!queued){queued=true;requestAnimationFrame(fitResult)}}
@@ -2469,4 +2469,4 @@ if(shift){
 }
 })();
 </script>
-<script src="../calculator-appearance.js?v=3"></script><script src="../calculator-focus.js?v=1"></script></body></html>
+<script src="../calculator-appearance.js?v=3"></script><script src="../calculator-focus.js?v=2"></script></body></html>

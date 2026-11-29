@@ -83,12 +83,13 @@ header:not(.minimized) .note{display:block}
 @media(max-width:600px){.panels.mode-both{grid-template-columns:repeat(2,minmax(0,1fr))}.pane-head h2{font-size:10px}}
 
 .wc-quick-links{display:flex;gap:8px;font:12px Arial,sans-serif}.wc-quick-links a{color:#40566a;text-decoration:none}.wc-quick-links a:hover{text-decoration:underline}.wc-focus-top{display:flex;align-items:center;gap:4px;font:12px Arial,sans-serif}.wc-focus-top select{font:12px Arial,sans-serif;padding:3px;border:1px solid #9da8b1;border-radius:4px;background:#fff;color:#222}header.minimized #minimizeToolbar{margin-left:0}.top .heading{margin-right:auto}@media(max-width:450px){.wc-quick-links{display:none}.wc-focus-top{font-size:11px}}
-</style>
+
+</style><link rel="stylesheet" href="workspace.css?v=1">
 </head>
 <body>
 <header class="minimized">
  <div class="top">
-  <span class="heading"><img src="../brand-inline.svg?v=2" alt="Well Connected Maths" width="68" height="14"><span>Calculators</span></span><nav class="wc-quick-links" aria-label="Well Connected Maths"><a href="https://ronandownes.github.io/apps/">Apps</a><a href="https://ronandownes.github.io/book/">Book</a></nav><label class="wc-focus-top" for="focusBoth">Focus <select id="focusBoth"><option value="full">All functions</option><option value="trig">Trigonometry</option></select></label><button type="button" id="minimizeToolbar" aria-label="Show presentation controls" aria-pressed="true" title="Presentation controls">⚙</button>
+  <span class="heading"><img src="../brand-inline.svg?v=2" alt="Well Connected Maths" width="68" height="14"><span>Calculators</span></span><nav class="wc-quick-links" aria-label="Well Connected Maths"><a href="https://ronandownes.github.io/apps/">Apps</a><a href="https://ronandownes.github.io/book/">Book</a></nav><button type="button" id="workspaceToggle" aria-pressed="false" title="Show or hide the enlarged live display">Display</button><label class="wc-focus-top" for="focusBoth">Focus <select id="focusBoth"><option value="full">All functions</option><option value="trig">Trigonometry</option></select></label><button type="button" id="minimizeToolbar" aria-label="Show presentation controls" aria-pressed="true" title="Presentation controls">⚙</button>
   <nav class="tabs" role="group" aria-label="Calculator viewing mode">
    <button type="button" data-view="scientific" aria-pressed="false">Scientific</button>
    <button type="button" data-view="menu" aria-pressed="false">Menu-driven</button>
@@ -108,11 +109,11 @@ header:not(.minimized) .note{display:block}
 <main class="panels mode-both" id="panels" aria-label="Calculator comparison">
  <section class="pane" id="scientific-pane">
   <div class="pane-head"><h2>Scientific calculator</h2><button class="focus-view" type="button" data-focus-view="scientific" aria-label="Show only scientific calculator" title="Focus scientific calculator">⛶</button></div>
-  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=8&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=9&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
  <section class="pane" id="menu-pane">
   <div class="pane-head"><h2>Menu-driven calculator</h2><button class="focus-view" type="button" data-focus-view="menu" aria-label="Show only menu-driven calculator" title="Focus menu-driven calculator">⛶</button></div>
-  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=8&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=9&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
 </main>
 <p class="note" id="comparisonNote">Supported two-way examples: numbers, arithmetic, proper fraction templates, navigation between numerator and denominator, roots, powers, sin/cos/tan, inverse trig, and EXE/=. Different key sequences are shown when needed. Other modes and specialist functions stay independent rather than giving a potentially incorrect match. For trigonometry, use the same angle unit on both calculators.</p>
@@ -172,6 +173,11 @@ header:not(.minimized) .note{display:block}
  let fitMode="height";
  function setFitMode(next){
    fitMode=next;
+   for(const [kind,frame] of Object.entries(frames)){
+     if(!ready[kind])continue;
+     const control=frame.contentDocument.getElementById(kind==="scientific"?(next==="height"?"fitHeight":"fitWidth"):(next==="height"?"menuFitHeight":"menuFitWidth"));
+     if(control&&(next==="height"||control.getAttribute("aria-pressed")!=="true"))control.click();
+   }
    fitHeightButton.setAttribute("aria-pressed",String(next==="height"));
    fitWidthButton.setAttribute("aria-pressed",String(next==="width"));
    document.getElementById("viewHint").textContent=next==="height"
@@ -220,12 +226,7 @@ header:not(.minimized) .note{display:block}
      for(const [kind,frame] of Object.entries(frames)){
        if(!ready[kind]||frame.getClientRects().length===0)continue;
        frame.contentWindow.dispatchEvent(new Event("resize"));
-       const control=frame.contentDocument.getElementById(
-         kind==="scientific"?(fitMode==="height"?"fitHeight":"fitWidth"):
-           (fitMode==="height"?"menuFitHeight":"menuFitWidth"));
-       if(!control)continue;
-       // Fit-width buttons toggle modes; don't accidentally toggle them off.
-       if(fitMode==="height"||control.getAttribute("aria-pressed")!=="true")control.click();
+       // Child viewports preserve manually chosen zoom on resize.
      }
    });
  }
@@ -272,7 +273,9 @@ header:not(.minimized) .note{display:block}
  function chooseView(view){
    if(!["both","scientific","menu"].includes(view))return;
    mode=view;
-   panels.className="panels mode-"+view;
+   panels.classList.remove("mode-both","mode-scientific","mode-menu");
+   panels.classList.add("mode-"+view);
+   panels.dispatchEvent(new CustomEvent("wc-view-change",{detail:view}));
    tabs.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.view===view)));
    document.querySelectorAll("[data-focus-view]").forEach(button=>{
      const focused=view===button.dataset.focusView;
@@ -517,4 +520,4 @@ header:not(.minimized) .note{display:block}
  chooseView(["both","scientific","menu"].includes(location.hash.slice(1))?location.hash.slice(1):"both");
 })();
 </script>
-</body></html>
+<script src="workspace.js?v=1"></script></body></html>

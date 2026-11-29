@@ -21,7 +21,9 @@
     // Do not retain a cropped magnification when controls are hidden.
     requestAnimationFrame(()=>{
       if(mode==="compact")fitCompact();
-      else fitHeight();
+      else if(mode==="height")fitHeight();
+      else if(mode==="width")fitWidth();
+      else draw();
     });
   });
 
@@ -55,7 +57,7 @@
     stage.style.width=(baseWidth*scale)+"px";
     stage.style.height=(baseHeight*scale)+"px";
     calculator.style.setProperty("--calc-scale",String(scale));
-    viewport.style.height=Math.max(180,Math.min(baseHeight*scale,viewportHeight()))+"px";
+    viewport.style.height=viewportHeight()+"px";
     fit.setAttribute("aria-pressed",String(mode==="height"));
     fitW?.setAttribute("aria-pressed",String(mode==="width"));
     plus.disabled=scale>=MAX;
@@ -203,8 +205,8 @@
   viewport.addEventListener("pointerdown",event=>{
     if(event.pointerType==="touch"||event.button!==0)return;
     const interactive=event.target.closest("button,a,input,textarea,select,[role='button']");
-    if(interactive&&!space)return;
-    if(!viewport.classList.contains("zoomed")&&!space)return;
+    if(interactive)return;
+    if(!viewport.classList.contains("zoomed"))return;
     drag={x:event.clientX,y:event.clientY,left:viewport.scrollLeft,top:viewport.scrollTop,moved:false};
     viewport.setPointerCapture?.(event.pointerId);
   });
@@ -242,9 +244,8 @@
     if(event.key==="Escape"&&mode==="width"){event.preventDefault();fitHeight();}
   });
   viewport.addEventListener("wheel",event=>{
-    if(!event.ctrlKey)return;
     event.preventDefault();
-    manual(scale*Math.exp(-event.deltaY*.012),event.clientX,event.clientY);
+    manual(scale*Math.exp(-event.deltaY*.0025),event.clientX,event.clientY);
   },{passive:false});
 
   measure();
