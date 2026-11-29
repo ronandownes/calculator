@@ -89,12 +89,14 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
 
 
 #fitBoth,#fitWidthBoth{display:none!important}.options [data-appearance-tone]{display:grid;place-items:center;padding:5px 8px}.options [data-appearance-tone] svg{width:23px;height:23px}
+
+.wc-focus-buttons{display:flex;gap:3px}.wc-focus-buttons button{font:600 12px Arial;padding:5px 8px;border:1px solid #b7c1ca;border-radius:4px;background:white;color:#30465b;cursor:pointer}.wc-focus-buttons button[aria-pressed="true"]{background:#30465b;color:white}#focusBoth[hidden]{display:none!important}
 </style><link rel="stylesheet" href="workspace.css?v=3">
 </head>
 <body>
 <header class="minimized">
  <div class="top">
-  <span class="heading"><img src="../brand-inline.svg?v=2" alt="Well Connected Maths" width="68" height="14"><span>Calculators</span></span><button type="button" id="backBoth" hidden title="Return to double view">← Both calculators</button><button type="button" id="workspaceToggle" aria-pressed="false" title="Show or hide the enlarged live display" hidden>Display</button><label class="wc-focus-top" for="angleBoth">Angle <select id="angleBoth"><option value="deg">Degrees</option><option value="rad">Radians</option><option value="grad">Gradians</option><option value="mixed" disabled>Different units</option></select></label><label class="wc-focus-top" for="focusBoth">Focus <select id="focusBoth"><option value="full">All functions</option><option value="trig">Trigonometry</option><option value="indices">Indices</option></select></label><button type="button" id="minimizeToolbar" aria-label="Show presentation controls" aria-pressed="true" title="Presentation controls">⚙</button>
+  <span class="heading"><img src="../brand-inline.svg?v=2" alt="Well Connected Maths" width="68" height="14"><span>Calculators</span></span><button type="button" id="backBoth" hidden title="Return to double view">← Both calculators</button><button type="button" id="workspaceToggle" aria-pressed="false" title="Show or hide the enlarged live display" hidden>Display</button><label class="wc-focus-top" for="angleBoth">Angle <select id="angleBoth"><option value="deg">Degrees</option><option value="rad">Radians</option><option value="grad">Gradians</option><option value="mixed" disabled>Different units</option></select></label><span class="wc-focus-top">Focus <div class="wc-focus-buttons" role="group" aria-label="Learning focus"><button type="button" data-global-focus="full" aria-pressed="true">All</button><button type="button" data-global-focus="trig" aria-pressed="false">Trig</button><button type="button" data-global-focus="indices" aria-pressed="false">Indices</button><button type="button" data-global-focus="logs" aria-pressed="false">Logs</button></div><select id="focusBoth" hidden tabindex="-1" aria-hidden="true"><option value="full">All functions</option><option value="trig">Trigonometry</option><option value="indices">Indices</option><option value="logs">Logs</option></select></span><button type="button" id="minimizeToolbar" aria-label="Show presentation controls" aria-pressed="true" title="Presentation controls">⚙</button>
   <nav class="tabs" role="group" aria-label="Calculator viewing mode">
    <button type="button" data-view="scientific" aria-pressed="false">Scientific</button>
    <button type="button" data-view="menu" aria-pressed="false">Menu-driven</button>
@@ -114,11 +116,11 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
 <main class="panels mode-both" id="panels" aria-label="Calculator comparison">
  <section class="pane" id="scientific-pane">
   <div class="pane-head"><h2>Scientific calculator</h2><button class="focus-view" type="button" data-focus-view="scientific" aria-label="Show only scientific calculator" title="Focus scientific calculator">⛶</button></div>
-  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=12&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=13&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
  <section class="pane" id="menu-pane">
   <div class="pane-head"><h2>Menu-driven calculator</h2><button class="focus-view" type="button" data-focus-view="menu" aria-label="Show only menu-driven calculator" title="Focus menu-driven calculator">⛶</button></div>
-  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=12&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=13&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
 </main>
 <p class="note" id="comparisonNote">Supported two-way examples: numbers, arithmetic, proper fraction templates, navigation between numerator and denominator, roots, powers, sin/cos/tan, inverse trig, and EXE/=. Different key sequences are shown when needed. Other modes and specialist functions stay independent rather than giving a potentially incorrect match. For trigonometry, use the same angle unit on both calculators.</p>
@@ -200,7 +202,7 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
  let commonTone=null;
  const focusBoth=document.getElementById("focusBoth");
  const initialFocus=new URLSearchParams(location.search).get("focus");
- let commonFocus=["trig","indices"].includes(initialFocus)?initialFocus:"full";
+ let commonFocus=["trig","indices","logs"].includes(initialFocus)?initialFocus:"full";
  const angleBoth=document.getElementById("angleBoth");
  let chosenAngle=null;
  const lastAngle={scientific:null,menu:null};
@@ -229,7 +231,8 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
    for(const k of Object.keys(frames))if(sync||mode==="both"||mode===k)applyAngle(k,unit);
    refreshAngle();
  });
- focusBoth.value=commonFocus;
+ function showFocus(){focusBoth.value=commonFocus;document.querySelectorAll("[data-global-focus]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.globalFocus===commonFocus)));}
+ showFocus();
  function applyAppearance(kind){
    const api=frames[kind].contentWindow?.wcAppearance;
    if(!api)return;
@@ -242,10 +245,11 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
    scheduleFit();
  }));
  focusBoth.addEventListener("change",()=>{
-   commonFocus=focusBoth.value;
+   commonFocus=focusBoth.value;showFocus();
    for(const kind of Object.keys(frames))if(ready[kind])frames[kind].contentWindow?.wcFocus?.set(commonFocus);
    const url=new URL(location.href);if(commonFocus!=="full")url.searchParams.set("focus",commonFocus);else url.searchParams.delete("focus");history.replaceState(null,"",url);
  });
+ document.querySelectorAll("[data-global-focus]").forEach(b=>b.addEventListener("click",()=>{focusBoth.value=b.dataset.globalFocus;focusBoth.dispatchEvent(new Event("change"));}));
  const ready={scientific:false,menu:false};
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  let relayoutPending=false;
@@ -257,6 +261,9 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
    // uniform 2D scaling, so none of the buttons or fonts is squashed.
    for(const frame of Object.values(frames))frame.style.height=available+"px";
    requestAnimationFrame(()=>{
+     const apis=Object.values(frames).map(frame=>frame.contentWindow?.wcFit);
+     const width=mode==="both"&&apis.every(Boolean)?Math.floor(Math.min(...apis.map(api=>api.capacity()))):Infinity;
+     if(width>0)apis.forEach(api=>api?.setWidth(width));
      for(const [kind,frame] of Object.entries(frames)){
        if(!ready[kind]||frame.getClientRects().length===0)continue;
        frame.contentWindow.dispatchEvent(new Event("resize"));
@@ -533,6 +540,7 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
    // Make each calculator larger in a narrow classroom panel and let it scroll vertically.
    const rail=doc.getElementById(kind==="scientific"?"toggleCalculatorRail":"menuRailToggle");
    if(rail&&rail.getAttribute("aria-expanded")!=="false")rail.click();
+   rail?.addEventListener("click",()=>requestAnimationFrame(scheduleFit));
    // Parent owns the common sizing, including optional Fit width.
    // The menu model starts on Home. Enter Calculate before the first mirrored key.
    if(kind==="menu"){
@@ -548,7 +556,7 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
    doc.addEventListener("wc-focus-change",()=>{
      const selected=frames[kind].contentWindow?.wcFocus?.get();
      if(!selected||selected===commonFocus)return;
-     commonFocus=selected;focusBoth.value=selected;
+     commonFocus=selected;showFocus();
      for(const other of Object.keys(frames))if(other!==kind&&ready[other])frames[other].contentWindow?.wcFocus?.set(selected);
    });
    const resultNode=kind==="scientific"?doc.getElementById("result"):doc.getElementById("display");

@@ -36,7 +36,7 @@
   if(!viewport||!stage||!calculator||!fit||!plus||!minus)return;
 
   const MIN=0.15,MAX=5,clamp=x=>Math.min(MAX,Math.max(MIN,x));
-  let scale=1,beforeSettings=null;
+  let scale=1,beforeSettings=null,matchedWidth=Infinity;
   // Start compact so the instrument leaves breathing room for the surrounding page.
   // Fit height / fit width remain deliberate, full-size user choices.
   let mode="height";
@@ -107,7 +107,7 @@
     mode="height";
     // Fit the entire device. On phones, do not let height fitting
     // produce a calculator wider than the available screen.
-    const target=Math.min(viewportHeight()/baseHeight,viewport.clientWidth/baseWidth);
+    const target=Math.min(viewportHeight()/baseHeight,viewport.clientWidth/baseWidth,matchedWidth/baseWidth);
     scale=Math.round(clamp(target)*1000)/1000;
     draw();
     viewport.scrollTo({left:0,top:0,behavior:"instant"});
@@ -254,6 +254,7 @@
     manual(scale*Math.exp(-event.deltaY*.0025),event.clientX,event.clientY);
   },{passive:false});
 
+  window.wcFit={capacity(){return Math.min(viewportHeight()/baseHeight,viewport.clientWidth/baseWidth)*baseWidth;},setWidth(width){const next=Number.isFinite(width)?width:Infinity;if(next===matchedWidth)return;matchedWidth=next;if(mode==="height")fitHeight();}};
   measure();
   if(mode==="compact")requestAnimationFrame(fitCompact);
   else if(mode==="height")requestAnimationFrame(fitHeight);

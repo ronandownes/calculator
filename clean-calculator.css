@@ -198,3 +198,32 @@ html body .skin-rail .wc-advanced-colours:not([open]) .shift-colour-picker,
 html body .menu-sidebar .wc-advanced-colours:not([open]) .menu-shift-picker{display:none!important}
 html body .calculator .screen.lcd-menu-mode .lcd-menu{position:relative;z-index:5;pointer-events:auto!important}
 html body .calculator .screen.lcd-menu-mode .lcd-menu button{pointer-events:auto!important;cursor:pointer}
+
+/* Flat appearance and topic choices. The sun/star is built into each swatch. */
+html body .skin-rail .model-selector,html body .menu-sidebar .model-selector{display:flex!important;flex-direction:column!important;gap:15px!important;align-items:stretch!important;width:100%!important}
+html body .skin-rail .wc-case-palette,html body .menu-sidebar .wc-case-palette{margin:0!important}
+html body .wc-case-palette .model-palette .skin-dot{width:34px!important;height:34px!important;display:grid!important;place-items:center!important;color:white!important;flex:none!important;padding:3px!important}
+html body .wc-case-palette .skin-dot svg{width:20px;height:20px;pointer-events:none;filter:drop-shadow(0 1px 1px #0008)}
+html body .wc-case-palette .skin-dot[data-wc-swatch-tone="light"] svg{color:white}
+html body .wc-case-palette .skin-dot[data-wc-swatch-tone="dark"] svg{color:white}
+html body .wc-case-palette .skin-dot[aria-pressed="true"]{outline:2px solid #567594!important;outline-offset:2px!important}
+.wc-focus-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.wc-focus-buttons button{font:600 12px Arial,sans-serif;border:1px solid #b7c1ca;border-radius:5px;background:#fff;color:#273746;padding:7px 4px;cursor:pointer}
+.wc-focus-buttons button[aria-pressed="true"]{background:#30465b;color:#fff;border-color:#30465b}
+html body .wc-focus-setting select[hidden]{display:none!important}
+html body .wc-shift-palette{display:grid;gap:6px}
+html body .skin-rail .wc-shift-palette .shift-colour-picker,html body .menu-sidebar .wc-shift-palette .menu-shift-picker{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;gap:12px 7px;padding:6px 2px}
+html body .skin-rail .wc-shift-palette .shift-freeze,html body .menu-sidebar .wc-shift-palette .shift-freeze{display:none!important}
+html body:not(.rail-collapsed):not(.calc-presentation) .layout>.skin-rail,
+html body:not(.menu-rail-collapsed):not(.menu-presentation) .menu-layout>.menu-sidebar{
+ top:36px!important;bottom:auto!important;height:auto!important;max-height:calc(100dvh - 44px)!important;justify-content:flex-start!important;align-content:start!important;align-self:flex-start!important
+}
+html body .calculator #keys .spanrow.five button.number .keyname{font-size:46px!important;font-weight:700!important}
+html body .calculator #keys .spanrow.five button:is([data-key="×"],[data-key="÷"],[data-key="+"],[data-key="−"],[data-key="="]) .keyname{font-size:54px!important;font-weight:700!important;line-height:1!important}
+html body .calculator #keys .spanrow.five button:is([data-key="DEL"],[data-key="AC"]) .keyname{font-size:35px!important}
+html body .calculator #keys .spanrow.five button:is([data-key="ans"],[data-key="tenexp"]) .keyname{font-size:35px!important}
+html body:is([data-learning-focus="trig"],[data-learning-focus="indices"]) #keys .alpha-legend{visibility:visible!important}
+html body[data-learning-focus="logs"] .wc-log-dim{opacity:.28!important}
+html body[data-learning-focus="logs"] .wc-log-locator{opacity:1!important}
+html body[data-learning-focus="logs"] #keys .wc-log-locator .keyname,
+html body[data-learning-focus="logs"] .device button.wc-log-locator{outline:3px solid #f2b43d!important;outline-offset:2px!important}
