@@ -15,7 +15,7 @@
   railButton?.addEventListener("click",()=>{
     const collapse=!document.body.classList.contains("rail-collapsed");
     document.body.classList.toggle("rail-collapsed",collapse);
-    railButton.textContent=collapse?"›":"‹";
+    railButton.textContent=collapse?"⚙":"×";
     railButton.setAttribute("aria-expanded",String(!collapse));
     railButton.setAttribute("aria-label",collapse?"Show calculator controls":"Hide calculator controls");
     // Do not retain a cropped magnification when controls are hidden.
@@ -31,7 +31,7 @@
   let scale=1;
   // Start compact so the instrument leaves breathing room for the surrounding page.
   // Fit height / fit width remain deliberate, full-size user choices.
-  let mode="compact";
+  let mode="height";
   const COMPACT_HEIGHT_RATIO=0.78;
   let gesture=null,drag=null,space=false,blockClick=false,queued=false;
   const NATIVE_WIDTH=660;
