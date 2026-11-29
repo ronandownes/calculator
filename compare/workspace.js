@@ -51,17 +51,22 @@ function cloneInto(source,target){
  target.replaceChildren(...clone.childNodes);
 }
 function fitText(item){
+ if(!item.live.clientHeight||!item.live.clientWidth)return;
  const active=!item.roundLesson.hidden;
- for(const [el,ratio] of [[item.expression,active?.19:.25],[item.result,.29]]){
-   if(!el.clientWidth)continue;
-   let max=Math.max(12,Math.min(72,item.live.clientHeight*ratio,item.live.clientWidth*.15));
-   el.style.fontSize=Math.round(max)+"px";
-   while(max>12&&el.scrollWidth>el.clientWidth+2){max*=.92;el.style.fontSize=Math.round(max)+"px";}
- }
- if(active){
-   let max=Math.max(12,Math.min(40,item.live.clientHeight*.16,item.live.clientWidth*.075));
-   item.roundLesson.style.fontSize=max+"px";
-   while(max>12&&item.roundLesson.scrollWidth>item.roundLesson.clientWidth+2){max*=.92;item.roundLesson.style.fontSize=max+"px";}
+ const css=getComputedStyle(item.live);
+ const height=item.live.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
+ const width=item.live.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+ const budget=Math.max(24,height-item.indicators.offsetHeight-10);
+ const rows=[[item.expression,active?.32:.44,42],[item.result,.46,48]];
+ if(active)rows.push([item.roundLesson,.64,30]);
+ for(const [el,ratio,cap] of rows){
+   if(el.hidden||getComputedStyle(el).display==="none")continue;
+   let size=Math.max(10,Math.min(cap,budget*ratio/1.25,width*.11));
+   const limit=budget*ratio;
+   el.style.setProperty("font-size",size+"px","important");
+   while(size>10&&(el.scrollWidth>width+1||el.scrollHeight>limit+1)){
+     size*=.9;el.style.setProperty("font-size",size+"px","important");
+   }
  }
 }
 let dp=2;
@@ -73,10 +78,10 @@ teachingStyle.textContent=`
 .wc-round-controls button,.wc-round-controls select{font:inherit;background:#fff;color:#31465b;border:1px solid #c4cbc6;border-radius:6px;padding:4px 8px;cursor:pointer}
 .wc-round-controls button[aria-pressed=true]{background:#31465b;color:white}
 .wc-round-controls button:disabled{opacity:.35;cursor:default}
-.wc-live-lcd{justify-content:space-between;gap:3px;padding:clamp(5px,1.3vw,18px);overflow:hidden}
-.wc-live-expression,.wc-live-result{flex:0 1 auto;overflow:hidden;line-height:1.15}
+.wc-live-lcd{justify-content:space-between;gap:3px;padding:clamp(5px,1.3vw,18px);overflow:hidden!important;min-height:0!important}
+.wc-live-expression,.wc-live-result{flex:0 0 auto!important;overflow:visible!important;line-height:1.15!important;max-height:none!important;margin:0!important}.wc-live-expression math,.wc-live-result math,.wc-live-expression math *,.wc-live-result math *{font-size:inherit} .wc-live-expression math,.wc-live-result math{font-size:inherit!important}
 .wc-round-lesson,.wc-dual-lesson{font:600 25px/1.15 ui-monospace,monospace;text-align:right;white-space:nowrap;min-height:0}
-.wc-round-lesson{flex:0 1 auto;overflow:hidden}
+.wc-round-lesson{flex:0 0 auto!important;overflow:visible!important}
 .wc-round-lesson .boundary,.wc-dual-lesson .boundary{display:inline-block;font-size:.75em;margin:0 .18em;color:#24634b}
 .wc-round-lesson .approx,.wc-dual-lesson .approx{display:block;margin-top:.12em}
 .wc-round-lesson .why,.wc-dual-lesson .why{display:block;font:12px/1.2 system-ui;white-space:normal}
