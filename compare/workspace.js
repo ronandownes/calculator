@@ -119,7 +119,7 @@ function renderLesson(lesson,parts,stage){
  span(base);
  if(discard){
    if(stage==="round"){const arrow=span(add?"↑":"↓","boundary");arrow.title=add?"Increase the last retained place":"Keep the last retained place unchanged";arrow.setAttribute("aria-label",arrow.title);span(discard[0]+"…")}
-   else span("…");
+   else span(discard[0]+"…");
  }
  if(stage==="round"){span("≈ "+rounded+" ("+dp+" dp)","approx")}
 }
