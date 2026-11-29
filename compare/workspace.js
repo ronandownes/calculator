@@ -97,6 +97,9 @@ function refresh(item){
  const angle=mode?.textContent?.trim();item.indicators.textContent=[({D:"D · Degrees",R:"R · Radians",G:"G · Gradians"})[angle]||angle,shift?.textContent].filter(Boolean).join("   ");
  const screen=sci?doc.querySelector(".screen"):doc.querySelector("#display");
  const isMenu=sci?!!screen?.classList.contains("lcd-menu-mode"):!expr;
+ const hint=doc.getElementById("screen-hint")?.textContent?.trim().toLowerCase();
+ const modeName=sci?(isMenu?"Menu":"Calculate"):({home:"Home",menu:"Menu",stats:"Statistics",table:"Table",box:"Math Box"})[hint]||(isMenu?"Menu":"Calculate");
+ item.panel.querySelector(".wc-display-mode").textContent=modeName;
  item.menu.hidden=!isMenu;item.expression.hidden=isMenu;item.result.hidden=isMenu;
  if(isMenu){cloneInto(screen,item.menu);}
  else{cloneInto(expr,item.expression);cloneInto(result,item.result);}
@@ -213,8 +216,8 @@ for(const kind of ["scientific","menu"]){
  const frame=document.getElementById(kind),host=document.getElementById(kind+"-pane"),head=host.querySelector(".pane-head");
  const reset=document.createElement("button");reset.className="wc-dock-reset";reset.textContent="Reset layout";
  head.insertBefore(reset,head.lastElementChild);
- const panel=document.createElement("aside");panel.className="wc-lcd-panel";panel.setAttribute("aria-label","Live enlarged calculator display");
- panel.innerHTML='<div class="wc-lcd-head" tabindex="0" aria-label="Drag to move display or use arrow keys"><span>⠿ Live display</span></div><div class="wc-live-lcd"><div class="wc-live-indicators"></div><div class="wc-live-expression"></div><div class="wc-live-result"></div><div class="wc-live-menu" hidden></div></div>';
+ const panel=document.createElement("aside");panel.className="wc-lcd-panel";panel.setAttribute("aria-label","Calculator display");
+ panel.innerHTML='<div class="wc-lcd-head" tabindex="0" aria-label="Drag to move display or use arrow keys"><span class="wc-display-mode">Calculate</span></div><div class="wc-live-lcd"><div class="wc-live-indicators"></div><div class="wc-live-expression"></div><div class="wc-live-result"></div><div class="wc-live-menu" hidden></div></div>';
  const sequence=document.createElement("aside");sequence.className="wc-sequence-panel";sequence.setAttribute("aria-label","Key sequence");
  sequence.innerHTML='<div class="wc-lcd-head" tabindex="0" aria-label="Drag to move key sequence or use arrow keys"><span>⠿ Key sequence</span><div class="wc-sequence-size"><button type="button" data-key-size="smaller" aria-label="Smaller keys">−</button><button type="button" data-key-size="larger" aria-label="Larger keys">+</button><button type="button" class="wc-clear-sequence">Clear</button></div></div><div class="wc-key-history"><div class="wc-key-chips" aria-live="polite"></div></div>';
  const splitter=document.createElement("div");splitter.className="wc-splitter";splitter.tabIndex=0;splitter.setAttribute("role","separator");splitter.setAttribute("aria-orientation","vertical");splitter.setAttribute("aria-label","Resize calculator and display areas");splitter.setAttribute("aria-valuemin","23");splitter.setAttribute("aria-valuemax","76");splitter.setAttribute("aria-valuenow","42");splitter.title="Drag left or right to change emphasis";
