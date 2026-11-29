@@ -6,6 +6,10 @@
  const picker=document.getElementById("wcFocus");
  if(!picker)return;
  const focusButtons=[...document.querySelectorAll("[data-focus-choice]")];
+ picker.hidden=false;picker.removeAttribute("aria-hidden");picker.removeAttribute("tabindex");
+ picker.style.cssText="display:block!important;width:100%;font:13px system-ui;padding:6px;border:1px solid #b7c1ca;border-radius:5px;";
+ focusButtons.forEach(b=>b.hidden=true);
+ if(focusButtons[0]?.parentElement)focusButtons[0].parentElement.style.display="none";
  const controls=[...document.querySelectorAll(sci?".calculator button[data-key],.calculator button[data-nav],.calculator #shift,.calculator #alpha,.calculator #on,.calculator #menu":".device button[data-cmd]")];
  const groups={
    trig:new Set(["sin","cos","tan","dms"]),
