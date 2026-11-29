@@ -2267,7 +2267,7 @@ setLedMode("rainbow");
   window.wcEngine={clear(){
     Object.assign(state,{view:"calculate",menu:null,back:"calculate",selection:0,shift:false,expr:"",answer:null,message:"",factorText:null,mathEditor:null,logDraft:null,decimal:false});
     render();
-  },getAngle(){return state.angle;},setAngle(unit){if(["deg","rad","grad"].includes(unit)&&unit!==state.angle){state.angle=unit;render();}}};
+  },getNumericResult(){return state.view==='calculate'&&Number.isFinite(state.answer)&&!state.factorText?state.answer:null;},getAngle(){return state.angle;},setAngle(unit){if(["deg","rad","grad"].includes(unit)&&unit!==state.angle){state.angle=unit;render();}}};
   Object.defineProperty(window,"menuFractionState",{
     configurable:true,
     get(){
