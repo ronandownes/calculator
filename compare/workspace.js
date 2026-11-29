@@ -5,6 +5,7 @@ const panels=document.getElementById("panels"),toggle=document.getElementById("w
 if(!panels||!toggle)return;
 let preference=null,view=location.hash.slice(1)||"both";
 const data={};
+let dualStage="";
 const clamp=(x,lo,hi)=>Math.min(Math.max(x,lo),Math.max(lo,hi));
 function resetLayout(item){
  item.host.style.removeProperty("--wc-device-width");
@@ -23,9 +24,12 @@ function fitKeys(item){
 }
 function updateMode(){
  const on=view!=="both";
+ dualStage="";
+ if(typeof dualControls!=="undefined")dualControls.hidden=on;
  panels.classList.toggle("wc-workspace",on);toggle.setAttribute("aria-pressed",String(on));
  for(const item of Object.values(data)){
    resetLayout(item);
+   item.roundStage="";showRounding(item);
    if(view===item.kind||view==="both")requestAnimationFrame(()=>item.frame.contentDocument?.getElementById(item.kind==="scientific"?"fitHeight":"menuFitHeight")?.click());
  }
  resize();
@@ -47,45 +51,102 @@ function cloneInto(source,target){
  target.replaceChildren(...clone.childNodes);
 }
 function fitText(item){
- for(const [el,ratio] of [[item.expression,.36],[item.result,.50]]){
+ const active=!item.roundLesson.hidden;
+ for(const [el,ratio] of [[item.expression,active?.19:.25],[item.result,.29]]){
    if(!el.clientWidth)continue;
-   let max=Math.max(17,Math.min(200,item.live.clientHeight*ratio,item.live.clientWidth*.25));
+   let max=Math.max(12,Math.min(72,item.live.clientHeight*ratio,item.live.clientWidth*.15));
    el.style.fontSize=Math.round(max)+"px";
-   while(max>15&&el.scrollWidth>el.clientWidth+2){max*=.92;el.style.fontSize=Math.round(max)+"px";}
+   while(max>12&&el.scrollWidth>el.clientWidth+2){max*=.92;el.style.fontSize=Math.round(max)+"px";}
+ }
+ if(active){
+   let max=Math.max(12,Math.min(40,item.live.clientHeight*.16,item.live.clientWidth*.075));
+   item.roundLesson.style.fontSize=max+"px";
+   while(max>12&&item.roundLesson.scrollWidth>item.roundLesson.clientWidth+2){max*=.92;item.roundLesson.style.fontSize=max+"px";}
  }
 }
-// Decimal-place teaching: operate on the displayed decimal string, not the engine.
-let dp=6;
-try{const saved=localStorage.getItem("wc-round-dp");if(saved!==null&&/^[0-9]$/.test(saved))dp=Number(saved)}catch(_){}
+let dp=2;
+try{const saved=localStorage.getItem("wc-round-dp-v2");if(saved!==null&&/^[0-9]$/.test(saved))dp=Number(saved)}catch(_){}
 const teachingStyle=document.createElement("style");
-teachingStyle.textContent=".wc-round-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 12px 8px;font:13px system-ui;flex-wrap:wrap}.wc-round-controls button,.wc-round-controls select{font:inherit;background:transparent;color:#31465b;border:1px solid #c4cbc6;border-radius:7px;padding:4px 8px;cursor:pointer}.wc-round-controls button[aria-pressed=true]{background:#31465b;color:white}.wc-round-controls button:disabled{opacity:.35;cursor:default}.wc-round-lesson{font:600 clamp(16px,3vw,38px)/1.5 ui-monospace,monospace;text-align:right;overflow:auto;white-space:nowrap;flex:none;padding-bottom:3px}.wc-round-lesson .boundary{position:relative;display:inline-block;width:0}.wc-round-lesson .boundary:after{content:'↑';position:absolute;top:.9em;left:-.3em;font-size:.6em;color:#24634b}.wc-round-lesson .discard{opacity:.35}.wc-round-lesson .decider{font-weight:800;color:#24634b}.wc-round-lesson .approx{display:block;font-size:.85em;margin-top:.35em}.wc-round-lesson .why{display:block;font:12px system-ui;white-space:normal}";
+teachingStyle.textContent=`
+.wc-round-controls{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:0 9px 6px;font:13px system-ui;flex-wrap:wrap}
+.wc-round-controls[hidden],.wc-round-lesson[hidden],.wc-dual-lesson[hidden]{display:none!important}
+.wc-round-controls button,.wc-round-controls select{font:inherit;background:#fff;color:#31465b;border:1px solid #c4cbc6;border-radius:6px;padding:4px 8px;cursor:pointer}
+.wc-round-controls button[aria-pressed=true]{background:#31465b;color:white}
+.wc-round-controls button:disabled{opacity:.35;cursor:default}
+.wc-live-lcd{justify-content:space-between;gap:3px;padding:clamp(5px,1.3vw,18px);overflow:hidden}
+.wc-live-expression,.wc-live-result{flex:0 1 auto;overflow:hidden;line-height:1.15}
+.wc-round-lesson,.wc-dual-lesson{font:600 25px/1.15 ui-monospace,monospace;text-align:right;white-space:nowrap;min-height:0}
+.wc-round-lesson{flex:0 1 auto;overflow:hidden}
+.wc-round-lesson .boundary,.wc-dual-lesson .boundary{display:inline-block;font-size:.75em;margin:0 .18em;color:#24634b}
+.wc-round-lesson .approx,.wc-dual-lesson .approx{display:block;margin-top:.12em}
+.wc-round-lesson .why,.wc-dual-lesson .why{display:block;font:12px/1.2 system-ui;white-space:normal}
+.wc-dual-controls{padding:0;flex-wrap:nowrap}
+.wc-dual-lesson{margin:2px auto;padding:4px 12px;background:#d8e5d8;color:#17251b;border:1px solid #a4aea7;border-radius:7px;width:max-content;max-width:96%;height:62px;overflow:hidden;font-size:20px;text-align:center}
+.wc-dual-lesson .why{font-size:10px}
+`;
 document.head.append(teachingStyle);
+const controlsMarkup='<button type="button" data-round="truncate">Truncate</button><button type="button" data-round="round">Round</button><select aria-label="Decimal places" title="Decimal places">'+Array.from({length:10},(_,n)=>'<option value="'+n+'">'+n+' dp</option>').join("")+'</select>';
+const dualControls=document.createElement("div");dualControls.className="wc-round-controls wc-dual-controls";dualControls.innerHTML=controlsMarkup;dualControls.hidden=view!=="both";
+header.querySelector(".top").insertBefore(dualControls,document.getElementById("minimizeToolbar"));
 function decimalParts(raw){
- const m=raw.trim().replace(/−/g,"-").match(/^([+-]?)(\d+)(?:\.(\d*))?$/);
- return m?{sign:m[1],whole:m[2],frac:m[3]||""}:null;
+ const m=raw.trim().replace(/−/g,"-").match(/^([+-]?)(\d+)(?:\.(\d*))?(?:e([+-]?\d+))?$/i);
+ if(!m)return null;
+ let whole=m[2],frac=m[3]||"";
+ if(m[4]){const digits=whole+frac,point=whole.length+Number(m[4]);if(Math.abs(point)>110)return null;if(point<=0){whole="0";frac="0".repeat(-point)+digits}else if(point>=digits.length){whole=digits.padEnd(point,"0");frac=""}else{whole=digits.slice(0,point);frac=digits.slice(point)}}
+ return {sign:m[1],whole,frac};
 }
-function showRounding(item){
- const raw=item.result.textContent.trim(),parts=decimalParts(raw);
- const visible=!item.menu.hidden?false:!!parts;
- item.roundControls.hidden=!item.menu.hidden;
- item.roundControls.style.display=item.menu.hidden?"":"none";
- item.roundLesson.hidden=true;
- item.result.style.display="";
- item.roundControls.querySelectorAll("button").forEach(b=>{b.disabled=!visible;b.setAttribute("aria-pressed",String(b.dataset.round===item.roundStage))});
- item.roundControls.querySelector("select").value=String(dp);
- if(!visible||!item.roundStage)return;
+function numericParts(item){
+ if(!item.menu.hidden)return null;
+ const raw=item.result.textContent.trim();
+ const n=item.frame.contentWindow?.wcEngine?.getNumericResult?.();
+ if(typeof n==="number"&&Number.isFinite(n))return decimalParts(n.toPrecision(10));
+ if(item.result.querySelector("math,mfrac,msqrt")||!raw)return null;
+ return decimalParts(raw);
+}
+function renderLesson(lesson,parts,stage){
+ lesson.replaceChildren();
  const {sign,whole,frac}=parts,kept=frac.padEnd(dp,"0").slice(0,dp),discard=frac.slice(dp);
  const base=sign+whole+(dp?"."+kept:"");
  const add=discard.length>0&&Number(discard[0])>=5;
- const units=BigInt(whole+kept)+(add?1n:0n);
- const s=units.toString().padStart(dp+1,"0");
+ const units=BigInt(whole+kept)+(add?1n:0n),s=units.toString().padStart(dp+1,"0");
  const rounded=(sign==="-"&&units!==0n?"-":"")+(dp?s.slice(0,-dp)+"."+s.slice(-dp):s);
- const lesson=item.roundLesson;lesson.replaceChildren();
- const span=(text,cls)=>{const el=document.createElement("span");el.textContent=text;if(cls)el.className=cls;lesson.append(el)};
- span(base);if(discard){span("","boundary");span(discard[0],"decider");span(discard.slice(1),"discard")}
- span(item.roundStage==="truncate"?base+(discard?"…":""):rounded,"approx");
- if(item.roundStage==="round")span(add?"Increase the magnitude by one unit of the last retained place.":"Leave the retained digits unchanged.","why");
- item.result.style.display="none";lesson.hidden=false;
+ const span=(text,cls)=>{const el=document.createElement("span");el.textContent=text;if(cls)el.className=cls;lesson.append(el);return el};
+ span(base);
+ if(discard){
+   if(stage==="round"){const arrow=span(add?"↑":"↓","boundary");arrow.title=add?"Increase the last retained place":"Keep the last retained place unchanged";arrow.setAttribute("aria-label",arrow.title);span(discard[0]+"…")}
+   else span("…");
+ }
+ if(stage==="round"){span("≈ "+rounded,"approx");span(add?"Increase the retained magnitude by one unit.":"Keep the retained digits unchanged.","why")}
+}
+function syncControls(controls,stage,available){
+ controls.querySelector("select").value=String(dp);
+ controls.querySelectorAll("button").forEach(b=>{b.disabled=!available;b.setAttribute("aria-pressed",String(b.dataset.round===stage))});
+}
+function showRounding(item){
+ const parts=numericParts(item),singleStage=view!=="both"?item.roundStage:"";
+ item.roundControls.hidden=!item.menu.hidden;
+ item.roundLesson.hidden=true;item.result.style.display="";
+ syncControls(item.roundControls,item.roundStage,!!parts);
+ if(parts&&singleStage){renderLesson(item.roundLesson,parts,singleStage);item.result.style.display="none";item.roundLesson.hidden=false;}
+ const dualActive=view==="both"&&!!dualStage;
+ item.dualLesson.hidden=!dualActive;
+ if(dualActive){if(parts)renderLesson(item.dualLesson,parts,dualStage);else item.dualLesson.textContent="";}
+ syncControls(dualControls,dualStage,Object.values(data).some(x=>!!numericParts(x)));
+ fitText(item);
+}
+function applyDp(value){
+ dp=Number(value);try{localStorage.setItem("wc-round-dp-v2",String(dp))}catch(_){}
+ for(const item of Object.values(data))showRounding(item);
+}
+dualControls.querySelector("select").addEventListener("change",e=>applyDp(e.target.value));
+dualControls.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+ dualStage=dualStage===b.dataset.round?"":b.dataset.round;
+ for(const item of Object.values(data))showRounding(item);
+ window.dispatchEvent(new Event("resize"));
+}));
+function resetTeaching(item){
+ item.roundStage="";
+ if(dualStage){dualStage="";for(const obj of Object.values(data))showRounding(obj);window.dispatchEvent(new Event("resize"));}
 }
 function refresh(item){
  const doc=item.frame.contentDocument;if(!doc)return;
@@ -136,11 +197,13 @@ function attach(item){
    const b=e.target.closest?.("button");
    if(!b||e.defaultPrevented||b.closest(".wc-focus-hidden"))return;
    if(!b.closest(item.kind==="scientific"?".calculator":".device"))return;
+   resetTeaching(item);
    const label=labelFor(item,b);if(label)log(item,label);
    queue();
  });
  doc.addEventListener("keydown",e=>{
    if(e.ctrlKey||e.altKey||e.metaKey||["INPUT","TEXTAREA","SELECT","BUTTON"].includes(doc.activeElement?.tagName))return;
+   resetTeaching(item);
    const k=e.key, mapped={Enter:item.kind==="scientific"?"=":"EXE",Backspace:"DEL",Escape:"AC","*":"×","/":"÷","-":"−",ArrowLeft:"←",ArrowRight:"→",ArrowUp:"↑",ArrowDown:"↓"};
    if(mapped[k]||/^[0-9.+()^=]$/.test(k))log(item,mapped[k]||k);
    queue();
@@ -222,13 +285,14 @@ for(const kind of ["scientific","menu"]){
  sequence.innerHTML='<div class="wc-lcd-head" tabindex="0" aria-label="Drag to move key sequence or use arrow keys"><span>⠿ Key sequence</span><div class="wc-sequence-size"><button type="button" data-key-size="smaller" aria-label="Smaller keys">−</button><button type="button" data-key-size="larger" aria-label="Larger keys">+</button><button type="button" class="wc-clear-sequence">Clear</button></div></div><div class="wc-key-history"><div class="wc-key-chips" aria-live="polite"></div></div>';
  const splitter=document.createElement("div");splitter.className="wc-splitter";splitter.tabIndex=0;splitter.setAttribute("role","separator");splitter.setAttribute("aria-orientation","vertical");splitter.setAttribute("aria-label","Resize calculator and display areas");splitter.setAttribute("aria-valuemin","23");splitter.setAttribute("aria-valuemax","76");splitter.setAttribute("aria-valuenow","42");splitter.title="Drag left or right to change emphasis";
  const roundControls=document.createElement("div");roundControls.className="wc-round-controls";
- roundControls.innerHTML='<button type="button" data-round="truncate">Truncate</button><button type="button" data-round="round">Round</button><select aria-label="Decimal places" title="Decimal places">'+Array.from({length:10},(_,n)=>'<option value="'+n+'">'+n+' dp</option>').join("")+'</select>';
+ roundControls.innerHTML=controlsMarkup;
  const roundLesson=document.createElement("div");roundLesson.className="wc-round-lesson";roundLesson.hidden=true;
  panel.querySelector(".wc-live-lcd").append(roundLesson);panel.append(roundControls);
+ const dualLesson=document.createElement("div");dualLesson.className="wc-dual-lesson";dualLesson.hidden=true;host.insertBefore(dualLesson,frame);
  host.append(panel,sequence,splitter);
  const item=data[kind]={kind,frame,host,panel,sequence,splitter,keyScale:1,live:panel.querySelector(".wc-live-lcd"),expression:panel.querySelector(".wc-live-expression"),result:panel.querySelector(".wc-live-result"),menu:panel.querySelector(".wc-live-menu"),indicators:panel.querySelector(".wc-live-indicators"),chips:sequence.querySelector(".wc-key-chips"),history:sequence.querySelector(".wc-key-history")};
- item.roundControls=roundControls;item.roundLesson=roundLesson;item.roundStage="";
- roundControls.querySelector("select").addEventListener("change",e=>{dp=Number(e.target.value);try{localStorage.setItem("wc-round-dp",String(dp))}catch(_){}for(const obj of Object.values(data))showRounding(obj)});
+ item.roundControls=roundControls;item.roundLesson=roundLesson;item.dualLesson=dualLesson;item.roundStage="";
+ roundControls.querySelector("select").addEventListener("change",e=>applyDp(e.target.value));
  roundControls.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{item.roundStage=item.roundStage===b.dataset.round?"":b.dataset.round;showRounding(item);fitText(item)}));
  movable(panel.querySelector(".wc-lcd-head"),panel,host);movable(sequence.querySelector(".wc-lcd-head"),sequence,host);split(item);
  reset.addEventListener("click",()=>{resetLayout(item);resize()});
