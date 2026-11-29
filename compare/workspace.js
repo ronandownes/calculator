@@ -83,7 +83,7 @@ teachingStyle.textContent=`
 .wc-round-lesson,.wc-dual-lesson{font:600 25px/1.15 ui-monospace,monospace;text-align:right;white-space:nowrap;min-height:0}
 .wc-round-lesson{flex:0 0 auto!important;overflow:visible!important}
 .wc-round-lesson .boundary,.wc-dual-lesson .boundary{display:inline-block;font-size:.75em;margin:0 .18em;color:#24634b}
-.wc-round-lesson .approx,.wc-dual-lesson .approx{display:block;margin-top:.12em}
+.wc-round-lesson .approx,.wc-dual-lesson .approx{display:block;margin-top:.12em;font-size:.88em}
 .wc-round-lesson .why,.wc-dual-lesson .why{display:block;font:12px/1.2 system-ui;white-space:normal}
 .wc-dual-controls{padding:0;flex-wrap:nowrap}
 .wc-dual-lesson{margin:2px auto;padding:4px 12px;background:#d8e5d8;color:#17251b;border:1px solid #a4aea7;border-radius:7px;width:max-content;max-width:96%;height:62px;overflow:hidden;font-size:20px;text-align:center}
@@ -104,7 +104,7 @@ function numericParts(item){
  if(!item.menu.hidden)return null;
  const raw=item.result.textContent.trim();
  const n=item.frame.contentWindow?.wcEngine?.getNumericResult?.();
- if(typeof n==="number"&&Number.isFinite(n))return decimalParts(n.toPrecision(10));
+ if(typeof n==="number"&&Number.isFinite(n))return decimalParts(n.toString());
  if(item.result.querySelector("math,mfrac,msqrt")||!raw)return null;
  return decimalParts(raw);
 }
@@ -118,10 +118,10 @@ function renderLesson(lesson,parts,stage){
  const span=(text,cls)=>{const el=document.createElement("span");el.textContent=text;if(cls)el.className=cls;lesson.append(el);return el};
  span(base);
  if(discard){
-   if(stage==="round"){const arrow=span(add?"↑":"↓","boundary");arrow.title=add?"Increase the last retained place":"Keep the last retained place unchanged";arrow.setAttribute("aria-label",arrow.title);span(discard[0]+"…")}
+   if(stage==="round"){span(discard[0]+"…")}
    else span(discard[0]+"…");
  }
- if(stage==="round"){span("≈ "+rounded+" ("+dp+" dp)","approx")}
+ if(stage==="round"){span("≈ "+rounded+" ("+dp+" decimal "+(dp===1?"place":"places")+")","approx")}
 }
 function syncControls(controls,stage,available){
  controls.querySelector("select").value=String(dp);
