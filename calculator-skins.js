@@ -40,5 +40,5 @@
  const requested=new URLSearchParams(location.search).get("skin");
  const legacy={dark:["neutral","dark"],light:["neutral","light"],mint:["green","light"],orange:["red","light"],pink:["pink","light"],blue:["blue","light"]};
  const pair=legacy[requested]||(/^((?:red|green|blue|pink|neutral))-(dark|light)$/.exec(requested||"")||[]).slice(1);
- apply(pair?.[0]||"neutral",pair?.[1]||"dark");
+ apply("neutral",pair?.[1]||"dark");
 })();

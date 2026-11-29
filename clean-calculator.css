@@ -66,3 +66,36 @@ html body .menu-fit-viewport .cw-control-deck .cw-dpad .cw-ok{font-size:15px!imp
 html body .menu-fit-viewport .cw-control-deck .cw-dpad button:active{
  background:var(--press-fill,#3e525e)!important;border-color:var(--press-outline,#9bd3f8)!important;
 }
+
+/* Neutral case only in the visible UI. Legacy skin machinery remains intact. */
+html body .skin-rail .model-palette,html body .menu-sidebar .model-palette{display:none!important}
+.wc-appearance{display:grid;gap:5px;margin:4px 0 8px}
+.wc-tone{display:flex;gap:4px}
+.wc-appearance button{
+ flex:1;font:600 12px Arial,sans-serif;padding:6px 7px;border:1px solid #717171;
+ border-radius:5px;background:#fafafa;color:#222;cursor:pointer;
+}
+.wc-appearance button[aria-pressed="true"]{background:#303030;color:#fff;border-color:#303030}
+.wc-appearance button:focus-visible{outline:3px solid #555;outline-offset:2px}
+/* Optional monochrome rendering leaves all chosen colour effects intact when off. */
+html body.wc-monochrome .calc-viewport .calculator,
+html body.wc-monochrome .menu-fit-viewport .device{filter:grayscale(1)}
+html body.wc-monochrome{--wc-legend:#111}
+html body.wc-monochrome:is(.dark,.menu-dark){--wc-legend:#fff}
+html body.wc-monochrome .calc-viewport .calculator #keys button .upper,
+html body.wc-monochrome .calc-viewport .calculator #keys button .upper *,
+html body.wc-monochrome .calc-viewport .calculator #keys .alpha-legend,
+html body.wc-monochrome .calc-viewport .calculator .top .keylabel,
+html body.wc-monochrome .calc-viewport .calculator .top .keylabel em,
+html body.wc-monochrome .menu-fit-viewport .device .cw-label,
+html body.wc-monochrome .menu-fit-viewport .device .cw-function-label,
+html body.wc-monochrome .menu-fit-viewport .device button[data-shift-label]::before{
+ color:var(--wc-legend)!important;-webkit-text-fill-color:var(--wc-legend)!important;
+ background-image:none!important;text-shadow:none!important;
+}
+html body.wc-monochrome .calc-viewport .calculator #keys .alpha-legend{text-decoration:underline!important;text-underline-offset:2px}
+html body.wc-monochrome .calc-viewport .calculator #shift.active,
+html body.wc-monochrome .calc-viewport .calculator #alpha.active,
+html body.wc-monochrome.shift-active .menu-fit-viewport .device .cw-shift-key{
+ outline:3px double var(--wc-legend)!important;outline-offset:3px!important;
+}
