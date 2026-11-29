@@ -82,29 +82,6 @@ html body .wc-case-colours[open] .model-palette{display:flex!important}
 }
 .wc-appearance button[aria-pressed="true"]{background:#303030;color:#fff;border-color:#303030}
 .wc-appearance button:focus-visible{outline:3px solid #555;outline-offset:2px}
-/* Optional monochrome rendering leaves all chosen colour effects intact when off. */
-html body.wc-monochrome .calc-viewport .calculator,
-html body.wc-monochrome .menu-fit-viewport .device{filter:grayscale(1)}
-html body.wc-monochrome{--wc-legend:#111}
-html body.wc-monochrome:is(.dark,.menu-dark){--wc-legend:#fff}
-html body.wc-monochrome .calc-viewport .calculator #keys button .upper,
-html body.wc-monochrome .calc-viewport .calculator #keys button .upper *,
-html body.wc-monochrome .calc-viewport .calculator #keys .alpha-legend,
-html body.wc-monochrome .calc-viewport .calculator .top .keylabel,
-html body.wc-monochrome .calc-viewport .calculator .top .keylabel em,
-html body.wc-monochrome .menu-fit-viewport .device .cw-label,
-html body.wc-monochrome .menu-fit-viewport .device .cw-function-label,
-html body.wc-monochrome .menu-fit-viewport .device button[data-shift-label]::before{
- color:var(--wc-legend)!important;-webkit-text-fill-color:var(--wc-legend)!important;
- background-image:none!important;text-shadow:none!important;
-}
-html body.wc-monochrome .calc-viewport .calculator #keys .alpha-legend{text-decoration:underline!important;text-underline-offset:2px}
-html body.wc-monochrome .calc-viewport .calculator #shift.active,
-html body.wc-monochrome .calc-viewport .calculator #alpha.active,
-html body.wc-monochrome.shift-active .menu-fit-viewport .device .cw-shift-key{
- outline:3px double var(--wc-legend)!important;outline-offset:3px!important;
-}
-
 /* Familiar EX amber SHIFT legends, with darker ink on the light case. */
 body[data-shift-colour="orange"]{
  --chosen-shift:#8b4b00;--chosen-shift-ring:#b36500;--chosen-shift-bg:#ffe9c3;
@@ -116,3 +93,37 @@ html body .skin-rail .shift-colour-picker .swatch-orange{background:#ffb83e!impo
 .wc-advanced-colours{font:12px Arial,sans-serif;margin:6px 0;color:#46515b}
 .wc-advanced-colours summary{cursor:pointer;padding:4px 0}
 .wc-advanced-colours summary:focus-visible{outline:2px solid #555;outline-offset:2px}
+
+/* Make controls an independent, scrollable drawer, not a narrow grid column.
+   In embedded and full-page views the gear cannot be clipped by the keypad viewport. */
+html body:not(.calc-presentation) .layout,
+html body:not(.menu-presentation) .menu-layout{
+ display:block!important;max-width:none!important;width:100%!important;
+}
+html body:not(.calc-presentation) .layout>.calc-viewport,
+html body:not(.menu-presentation) .menu-layout>.menu-fit-viewport{
+ width:100%!important;max-width:none!important;margin-inline:auto!important;
+}
+html body:not(.rail-collapsed):not(.calc-presentation) .layout>.skin-rail,
+html body:not(.menu-rail-collapsed):not(.menu-presentation) .menu-layout>.menu-sidebar{
+ display:flex!important;flex-direction:column!important;position:fixed!important;z-index:2100!important;
+ inset:34px auto 8px 5px!important;width:min(212px,calc(100vw - 12px))!important;max-width:none!important;
+ height:auto!important;max-height:none!important;overflow:auto!important;overscroll-behavior:contain;
+ box-sizing:border-box!important;background:#fafafa!important;color:#222!important;
+ border:1px solid #bbc2c9!important;border-radius:8px!important;padding:10px!important;
+ box-shadow:0 4px 18px #0003!important;gap:8px!important;
+}
+html body #toggleCalculatorRail,html body #menuRailToggle{
+ position:fixed!important;top:4px!important;left:5px!important;z-index:2200!important;
+ width:28px!important;height:27px!important;padding:0!important;border:1px solid #bec5cc!important;
+ border-radius:5px!important;background:#f5f6f7!important;color:#35414b!important;
+ font:18px/1 Arial,sans-serif!important;cursor:pointer;box-shadow:none!important;
+}
+html body.calc-presentation #toggleCalculatorRail,html body.menu-presentation #menuRailToggle{display:none!important}
+.wc-focus-setting{display:grid;gap:4px;font:600 12px Arial,sans-serif;margin-top:6px}
+.wc-focus-setting select{width:100%;font:13px Arial,sans-serif;padding:5px;border:1px solid #999;border-radius:5px;background:#fff;color:#222}
+/* Learning focus: keep exact key positions, not a rearranged keypad. */
+html body[data-learning-focus="trig"] .wc-focus-hidden{visibility:hidden!important;pointer-events:none!important}
+html body[data-learning-focus="trig"] #keys .wc-hide-secondary .upper,
+html body[data-learning-focus="trig"] #keys .alpha-legend{visibility:hidden!important}
+html body[data-learning-focus="trig"] .device button.wc-hide-secondary::before{visibility:hidden!important}

@@ -81,12 +81,14 @@ header.minimized #minimizeToolbar{padding:2px 7px}
 header:not(.minimized) .note{display:block}
 @media(max-width:940px){.panels.mode-both{grid-template-columns:repeat(2,minmax(0,1fr));overflow-x:visible;scroll-snap-type:none}}
 @media(max-width:600px){.panels.mode-both{grid-template-columns:repeat(2,minmax(0,1fr))}.pane-head h2{font-size:10px}}
+
+.wc-quick-links{display:flex;gap:8px;font:12px Arial,sans-serif}.wc-quick-links a{color:#40566a;text-decoration:none}.wc-quick-links a:hover{text-decoration:underline}.wc-focus-top{display:flex;align-items:center;gap:4px;font:12px Arial,sans-serif}.wc-focus-top select{font:12px Arial,sans-serif;padding:3px;border:1px solid #9da8b1;border-radius:4px;background:#fff;color:#222}header.minimized #minimizeToolbar{margin-left:0}.top .heading{margin-right:auto}@media(max-width:450px){.wc-quick-links{display:none}.wc-focus-top{font-size:11px}}
 </style>
 </head>
 <body>
 <header class="minimized">
  <div class="top">
-  <span class="heading"><img src="../brand-inline.svg?v=2" alt="Well Connected Maths" width="68" height="14"><span>Calculators</span></span><button type="button" id="minimizeToolbar" aria-label="Show presentation controls" aria-pressed="true" title="Presentation controls">⚙</button>
+  <span class="heading"><img src="../brand-inline.svg?v=2" alt="Well Connected Maths" width="68" height="14"><span>Calculators</span></span><nav class="wc-quick-links" aria-label="Well Connected Maths"><a href="https://ronandownes.github.io/apps/">Apps</a><a href="https://ronandownes.github.io/book/">Book</a></nav><label class="wc-focus-top" for="focusBoth">Focus <select id="focusBoth"><option value="full">All functions</option><option value="trig">Trigonometry</option></select></label><button type="button" id="minimizeToolbar" aria-label="Show presentation controls" aria-pressed="true" title="Presentation controls">⚙</button>
   <nav class="tabs" role="group" aria-label="Calculator viewing mode">
    <button type="button" data-view="scientific" aria-pressed="false">Scientific</button>
    <button type="button" data-view="menu" aria-pressed="false">Menu-driven</button>
@@ -94,7 +96,7 @@ header:not(.minimized) .note{display:block}
   </nav>
   <div class="options">
    <button type="button" id="sync" aria-pressed="true" aria-label="Dual Control linked. Click to operate independently" title="Mirror supported actions in both directions">Dual Control</button>
-   <button type="button" id="reset">Clear both</button><button type="button" data-appearance-tone="light">Day</button><button type="button" data-appearance-tone="dark">Night</button><button type="button" id="monoBoth" aria-pressed="false">Monochrome</button><button type="button" id="fitBoth" aria-pressed="true">Fit height</button><button type="button" id="fitWidthBoth" aria-pressed="false">Fit width</button>
+   <button type="button" id="reset">Clear both</button><button type="button" data-appearance-tone="light">Day</button><button type="button" data-appearance-tone="dark">Night</button><button type="button" id="fitBoth" aria-pressed="true">Fit height</button><button type="button" id="fitWidthBoth" aria-pressed="false">Fit width</button>
   </div>
  </div>
  <div class="sub"><span id="message" role="status" aria-live="polite">Loading both calculators…</span><span id="viewHint">Fit height keeps both devices entirely visible.</span></div>
@@ -106,11 +108,11 @@ header:not(.minimized) .note{display:block}
 <main class="panels mode-both" id="panels" aria-label="Calculator comparison">
  <section class="pane" id="scientific-pane">
   <div class="pane-head"><h2>Scientific calculator</h2><button class="focus-view" type="button" data-focus-view="scientific" aria-label="Show only scientific calculator" title="Focus scientific calculator">⛶</button></div>
-  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=7&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=8&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
  <section class="pane" id="menu-pane">
   <div class="pane-head"><h2>Menu-driven calculator</h2><button class="focus-view" type="button" data-focus-view="menu" aria-label="Show only menu-driven calculator" title="Focus menu-driven calculator">⛶</button></div>
-  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=7&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=8&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
 </main>
 <p class="note" id="comparisonNote">Supported two-way examples: numbers, arithmetic, proper fraction templates, navigation between numerator and denominator, roots, powers, sin/cos/tan, inverse trig, and EXE/=. Different key sequences are shown when needed. Other modes and specialist functions stay independent rather than giving a potentially incorrect match. For trigonometry, use the same angle unit on both calculators.</p>
@@ -184,24 +186,25 @@ header:not(.minimized) .note{display:block}
  minimize.setAttribute("aria-pressed","true");
  minimize.textContent="⚙";
  let mode="both",sync=true,pending=Promise.resolve(),serial=0;
- let commonTone=null,commonMono=null;
- const monoBoth=document.getElementById("monoBoth");
+ let commonTone=null;
+ const focusBoth=document.getElementById("focusBoth");
+ let commonFocus=new URLSearchParams(location.search).get("focus")==="trig"?"trig":"full";
+ focusBoth.value=commonFocus;
  function applyAppearance(kind){
    const api=frames[kind].contentWindow?.wcAppearance;
    if(!api)return;
    if(commonTone!==null)api.setTone(commonTone);
-   if(commonMono!==null)api.setMono(commonMono);
+   frames[kind].contentWindow?.wcFocus?.set(commonFocus);
  }
  document.querySelectorAll("[data-appearance-tone]").forEach(b=>b.addEventListener("click",()=>{
    commonTone=b.dataset.appearanceTone;
    for(const kind of Object.keys(frames))if(ready[kind])applyAppearance(kind);
    scheduleFit();
  }));
- monoBoth.addEventListener("click",()=>{
-   const allMono=Object.keys(frames).every(kind=>ready[kind]&&frames[kind].contentWindow?.wcAppearance?.isMono());
-   commonMono=!allMono;
-   for(const kind of Object.keys(frames))if(ready[kind])applyAppearance(kind);
-   monoBoth.setAttribute("aria-pressed",String(commonMono));
+ focusBoth.addEventListener("change",()=>{
+   commonFocus=focusBoth.value;
+   for(const kind of Object.keys(frames))if(ready[kind])frames[kind].contentWindow?.wcFocus?.set(commonFocus);
+   const url=new URL(location.href);if(commonFocus==="trig")url.searchParams.set("focus","trig");else url.searchParams.delete("focus");history.replaceState(null,"",url);
  });
  const ready={scientific:false,menu:false};
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -242,6 +245,7 @@ header:not(.minimized) .note{display:block}
   style.textContent=`
    html,body{margin:0!important;padding:0!important;background:#e8e8e8!important;overflow:hidden!important}
    .calculator-type-tabs,.secondary-route{display:none!important}
+   .site-nav a,.menu-four-dots a{pointer-events:auto}
    #keys button.compare-key-active .keyname{
     outline:3px solid #3193f3!important;outline-offset:1px!important;
     background:#214e82!important;color:#fff!important;
@@ -496,9 +500,11 @@ header:not(.minimized) .note{display:block}
    }
    ready[kind]=true;
    applyAppearance(kind);
-   doc.addEventListener("wc-appearance-change",()=>{
-     const allMono=Object.keys(frames).every(k=>ready[k]&&frames[k].contentWindow?.wcAppearance?.isMono());
-     monoBoth.setAttribute("aria-pressed",String(allMono));
+   doc.addEventListener("wc-focus-change",()=>{
+     const selected=frames[kind].contentWindow?.wcFocus?.get();
+     if(!selected||selected===commonFocus)return;
+     commonFocus=selected;focusBoth.value=selected;
+     for(const other of Object.keys(frames))if(other!==kind&&ready[other])frames[other].contentWindow?.wcFocus?.set(selected);
    });
    const resultNode=kind==="scientific"?doc.getElementById("result"):doc.getElementById("display");
    if(resultNode)new MutationObserver(()=>requestAnimationFrame(showOutputs)).observe(resultNode,{childList:true,subtree:true,characterData:true});
