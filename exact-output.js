@@ -179,5 +179,14 @@
     }
     if(inverse)forceDecimal=true;
   },true);
+  // Presentation controls can restore either form without re-evaluation or key logging.
+  window.wcSetAnswerFormat=function(mode){
+    if(!justCalculated||expr!==lastExpression||!Number.isFinite(ans)||display.classList.contains("error"))return false;
+    if(mode!=="exact"&&mode!=="decimal")return false;
+    showingDecimal=mode==="decimal";
+    forceDecimal=false;
+    render();
+    return true;
+  };
   render();
 })();
