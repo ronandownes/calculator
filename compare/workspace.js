@@ -213,7 +213,12 @@ function refresh(item){
 function log(item,label){
  if(!label)return;
  if(["AC","Clear"].includes(label)){item.chips.replaceChildren();return;}
- const chip=document.createElement("span");chip.className="wc-key-chip";chip.textContent=label;item.chips.append(chip);
+ const chip=document.createElement("span");chip.className="wc-key-chip";
+ if(label==="√"){
+   chip.setAttribute("aria-label","Square root");chip.title="Square root";
+   chip.innerHTML='<svg aria-hidden="true" viewBox="0 0 96 64" style="display:block;width:1.55em;height:1em;overflow:visible" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="miter" stroke-linecap="square"><path d="M4 34 L15 30 L27 58 L40 7 H91"/><rect x="49" y="18" width="28" height="27" stroke-width="1.5" stroke-dasharray="3 3"/></svg>';
+ }else chip.textContent=label;
+ item.chips.append(chip);
  while(item.chips.children.length>200)item.chips.firstElementChild.remove();
  fitKeys(item);
  item.history.scrollTop=item.history.scrollHeight;
@@ -223,6 +228,8 @@ function labelFor(item,b){
    if(b.id==="shift")return "SHIFT";
    if(b.id==="alpha")return "ALPHA";
    if(b.dataset.nav)return ({up:"↑",down:"↓",left:"←",right:"→"})[b.dataset.nav];
+   if(b.dataset.key==="sqrt")return "√";
+   if(b.dataset.key==="=")return "=";
    return b.dataset.main||b.getAttribute("aria-label")||b.textContent.trim();
  }
  const cmd=b.dataset.cmd;
@@ -233,24 +240,26 @@ function attach(item){
  item.observer?.disconnect();
  const doc=item.frame.contentDocument;if(!doc)return;
  const root=doc.querySelector(item.kind==="scientific"?".calculator .screen":".device .lcd");if(!root)return;
+ const previous=item.attachedDoc;item.attachedDoc=doc;
  let pending=false;
  function queue(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;refresh(item)})}
  item.observer=new MutationObserver(records=>{if(records.some(record=>{const el=item.physicalLesson;if(!el)return true;if(el===record.target||el.contains(record.target))return false;if(record.type==="childList"&&[...record.addedNodes,...record.removedNodes].every(n=>n===el))return false;return true;}))queue();});item.observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class"]});
- doc.addEventListener("click",e=>{
+ if(previous===doc){refresh(item);return;}
+ const inputWindow=doc.defaultView;
+ inputWindow.addEventListener("click",e=>{
    const b=e.target.closest?.("button");
    if(!b||e.defaultPrevented||b.closest(".wc-focus-hidden"))return;
    if(!b.closest(item.kind==="scientific"?".calculator":".device"))return;
    resetTeaching(item);
    const label=labelFor(item,b);if(label)log(item,label);
    queue();
- });
- doc.addEventListener("keydown",e=>{
-   if(e.ctrlKey||e.altKey||e.metaKey||["INPUT","TEXTAREA","SELECT","BUTTON"].includes(doc.activeElement?.tagName))return;
-   resetTeaching(item);
+ },true);
+ inputWindow.addEventListener("keydown",e=>{
+   if(e.ctrlKey||e.altKey||e.metaKey||["INPUT","TEXTAREA","SELECT"].includes(doc.activeElement?.tagName))return;
    const k=e.key, mapped={Enter:item.kind==="scientific"?"=":"EXE",Backspace:"DEL",Escape:"AC","*":"×","/":"÷","-":"−",ArrowLeft:"←",ArrowRight:"→",ArrowUp:"↑",ArrowDown:"↓"};
-   if(mapped[k]||/^[0-9.+()^=]$/.test(k))log(item,mapped[k]||k);
-   queue();
- });
+   if(k==="="&&item.kind==="menu"){resetTeaching(item);log(item,"EXE");queue();return;}
+   if(mapped[k]||/^[0-9.+()^=]$/.test(k)){resetTeaching(item);log(item,mapped[k]||k);queue();}
+ },true);
  // In a single workspace, drag the body of the calculator itself.
  const surface=doc.querySelector(item.kind==="scientific"?".calc-viewport":".menu-fit-viewport");
  let drag=null;
