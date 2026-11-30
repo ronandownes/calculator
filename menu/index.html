@@ -1462,9 +1462,22 @@ setLedMode("rainbow");
     return out;
   }
   function angle(){return state.angle==="deg"?"D":state.angle==="rad"?"R":"G"}
+  function exactPi(source,value){
+    const compact=String(source).replace(/\s+/g,"").replace(/−/g,"-").replace(/pi/gi,"π");
+    const m=compact.match(/^([+-]?)(?:(\d+)(?:×|\*)?)?π(?:(?:÷|\/)(\d+))?$/);
+    if(!m)return null;
+    let n=BigInt(m[2]||"1"),d=BigInt(m[3]||"1");
+    if(!d||!n||n>1000000000n||d>1000000000n)return null;
+    const negative=m[1]==="-";
+    if(Math.abs((negative?-1:1)*Number(n)/Number(d)*Math.PI-value)>1e-12*Math.max(1,Math.abs(value)))return null;
+    let a=n,b=d;while(b){const t=a%b;a=b;b=t;}n/=a;d/=a;
+    return (negative?"−":"")+(n===1n?"":String(n))+"π"+(d===1n?"":"/"+String(d));
+  }
   function resultMarkup(value){
     const decimalOutput=["MathI/DecimalO","LineI/DecimalO"].includes(state.inputOutput);
     if(state.decimal||decimalOutput||state.numberFormat!=="norm")return escapeHtml(fmt(value));
+    const pi=exactPi(state.expr,value);
+    if(pi)return escapeHtml(pi);
     const fraction=rational(value);
     if(!fraction||fraction[1]===1){
       const root=state.expr.match(/^sqrt\((\d+)\)$/);if(root&&Number.isSafeInteger(Number(root[1]))&&Number(root[1])>0&&!Number.isInteger(value)){
@@ -1719,7 +1732,7 @@ setLedMode("rainbow");
     if(["settings","catalog","function","variables","tools","format"].includes(cmd))
       return false;
     if(cmd==="ac"){
-      state.mathEditor=null;state.expr="";state.answer=null;
+      state.mathEditor=null;state.expr="";state.answer=null;state.decimal=false;
       state.factorText=null;state.message="";render();return true;
     }
     if(cmd==="del"){mathDelete();return true;}
@@ -2041,7 +2054,7 @@ setLedMode("rainbow");
       if(!/^[+\-−×÷^%!]$/.test(value))state.expr="";
       else state.expr="Ans";
     }
-    state.answer=null;state.message="";state.factorText=null;
+    state.answer=null;state.decimal=false;state.message="";state.factorText=null;
     state.expr+=value;render();
   }
   function calculate(){
@@ -2171,7 +2184,7 @@ setLedMode("rainbow");
       return;
     }
     if(cmd==="ac"){
-      if(state.view==="calculate"){state.expr="";state.answer=null;state.message=""}
+      if(state.view==="calculate"){state.expr="";state.answer=null;state.decimal=false;state.factorText=null;state.message=""}
       else if(state.view==="stats"){state.stats="";state.message=""}
       else if(state.view==="menu"){
         if(state.menu==="contrast"){returnFromSetup();return}
@@ -2179,7 +2192,7 @@ setLedMode("rainbow");
       render();return;
     }
     if(cmd==="del"){
-      if(state.view==="calculate"){state.expr=state.expr.slice(0,-1);state.answer=null;state.message=""}
+      if(state.view==="calculate"){state.expr=state.expr.slice(0,-1);state.answer=null;state.decimal=false;state.factorText=null;state.message=""}
       else if(state.view==="stats"){state.stats=state.stats.slice(0,-1);state.message=""}
       render();return;
     }
