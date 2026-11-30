@@ -25,7 +25,6 @@ function fitKeys(item){
 function updateMode(){
  const on=view!=="both";
  dualStage="";
- if(typeof dualControls!=="undefined")dualControls.hidden=on;
  panels.classList.toggle("wc-workspace",on);toggle.setAttribute("aria-pressed",String(on));
  for(const item of Object.values(data)){
    resetLayout(item);
@@ -36,7 +35,7 @@ function updateMode(){
 }
 function resize(){
  panels.style.setProperty("--wc-header-height",header.offsetHeight+"px");
- for(const item of Object.values(data)){item.frame.contentWindow?.dispatchEvent(new Event("resize"));fitText(item);fitKeys(item)}
+ for(const item of Object.values(data)){item.frame.contentWindow?.dispatchEvent(new Event("resize"));fitText(item);fitDual(item);fitKeys(item)}
 }
 toggle.addEventListener("click",()=>{preference=!panels.classList.contains("wc-workspace");updateMode()});
 panels.addEventListener("wc-view-change",e=>{view=e.detail;updateMode()});
@@ -85,14 +84,17 @@ teachingStyle.textContent=`
 .wc-round-lesson .boundary,.wc-dual-lesson .boundary{display:inline-block;font-size:.75em;margin:0 .18em;color:#24634b}
 .wc-round-lesson .approx,.wc-dual-lesson .approx{display:block;margin-top:.12em;font-size:.88em}
 .wc-round-lesson .why,.wc-dual-lesson .why{display:block;font:12px/1.2 system-ui;white-space:normal}
-.wc-dual-controls{padding:0;flex-wrap:nowrap}
-.wc-dual-lesson{margin:2px auto;padding:4px 12px;background:#d8e5d8;color:#17251b;border:1px solid #a4aea7;border-radius:7px;width:max-content;max-width:96%;height:62px;overflow:hidden;font-size:20px;text-align:center}
+.pane-head .wc-round-controls{padding:0;gap:3px;flex-wrap:nowrap;margin-left:auto;font:11px Arial,sans-serif}
+ .pane-head .wc-round-controls button,.pane-head .wc-round-controls select{padding:2px 5px;border-radius:4px;line-height:1.1}
+ .wc-round-lesson .discard,.wc-dual-lesson .discard{color:#66736b}
+ .wc-dual-lesson{box-sizing:border-box;margin:2px auto;padding:3px 8px;background:#d8e5d8;color:#17251b;border:1px solid #a4aea7;border-radius:5px;width:96%;height:32px;overflow:hidden;font-size:18px;text-align:center;display:flex;align-items:center;justify-content:center;gap:.55em}
+ .wc-dual-lesson .approx{display:inline-block;margin:0}
+ @media(max-width:760px){.mode-both .pane-head h2{display:none}.mode-both .pane-head .focus-view{font-size:0}.mode-both .pane-head .focus-view::before{content:"⛶";font-size:16px}}
+ @media(max-width:450px){.mode-both .pane-head{height:auto;min-height:24px;flex-wrap:wrap;justify-content:center}.mode-both .pane-head .wc-round-controls{margin:0;gap:2px}.mode-both .pane-head .wc-round-controls button,.mode-both .pane-head .wc-round-controls select{padding:2px;font-size:10px}}
 .wc-dual-lesson .why{font-size:10px}
 `;
 document.head.append(teachingStyle);
-const controlsMarkup='<button type="button" data-round="truncate">Truncate</button><button type="button" data-round="round">Round</button><select aria-label="Decimal places" title="Decimal places">'+Array.from({length:10},(_,n)=>'<option value="'+n+'">'+n+' dp</option>').join("")+'</select>';
-const dualControls=document.createElement("div");dualControls.className="wc-round-controls wc-dual-controls";dualControls.innerHTML=controlsMarkup;dualControls.hidden=view!=="both";
-header.querySelector(".options").append(dualControls);
+const controlsMarkup='<button type="button" data-round="truncate">Truncate</button><button type="button" data-round="round">Round</button><select aria-label="DP" title="DP">'+Array.from({length:10},(_,n)=>'<option value="'+n+'">'+n+' DP</option>').join("")+'</select>';
 function decimalParts(raw){
  const m=raw.trim().replace(/−/g,"-").match(/^([+-]?)(\d+)(?:\.(\d*))?(?:e([+-]?\d+))?$/i);
  if(!m)return null;
@@ -109,47 +111,45 @@ function numericParts(item){
  return decimalParts(raw);
 }
 function renderLesson(lesson,parts,stage){
- lesson.replaceChildren();
- const {sign,whole,frac}=parts,kept=frac.padEnd(dp,"0").slice(0,dp),discard=frac.slice(dp);
- const base=sign+whole+(dp?"."+kept:"");
- const add=discard.length>0&&Number(discard[0])>=5;
- const units=BigInt(whole+kept)+(add?1n:0n),s=units.toString().padStart(dp+1,"0");
- const rounded=(sign==="-"&&units!==0n?"-":"")+(dp?s.slice(0,-dp)+"."+s.slice(-dp):s);
- const span=(text,cls)=>{const el=document.createElement("span");el.textContent=text;if(cls)el.className=cls;lesson.append(el);return el};
- span(base);
- if(discard){
-   if(stage==="round"){span(discard[0]+"…")}
-   else span(discard[0]+"…");
+  lesson.replaceChildren();
+  const {sign,whole,frac}=parts,kept=frac.padEnd(dp,"0").slice(0,dp),discard=frac.slice(dp);
+  const base=sign+whole+(dp?"."+kept:"");
+  const add=discard.length>0&&Number(discard[0])>=5;
+  const units=BigInt(whole+kept)+(add?1n:0n),str=units.toString().padStart(dp+1,"0");
+  const rounded=(sign==="-"&&units!==0n?"-":"")+(dp?str.slice(0,-dp)+"."+str.slice(-dp):str);
+  const original=document.createElement("span");original.className="wc-original";lesson.append(original);
+  const keep=document.createElement("span");keep.textContent=base;original.append(keep);
+  if(discard){const tail=document.createElement("span");tail.className="discard";const count=stage==="round"?1:8;tail.textContent=discard.slice(0,count)+(discard.length>count?"…":"");original.append(tail)}
+  const truncated=(sign==="-"&&/^0+$/.test(whole+kept)?"":sign)+whole+(dp?"."+kept:"");
+  const exact=!/[1-9]/.test(discard);
+  const answer=document.createElement("span");answer.className="approx";answer.textContent=(exact?"= ":"≈ ")+(stage==="round"?rounded:truncated)+" ("+dp+" DP)";lesson.append(answer);
  }
- if(stage==="round"){span("≈ "+rounded+" ("+dp+" decimal "+(dp===1?"place":"places")+")","approx")}
-}
-function syncControls(controls,stage,available){
+ function fitDual(item){
+  const el=item.dualLesson;if(el.hidden||!el.clientWidth)return;
+  let size=18;el.style.fontSize=size+"px";
+  while(size>8&&el.scrollWidth>el.clientWidth){size-=1;el.style.fontSize=size+"px"}
+ }
+ function syncControls(controls,stage,available){
  controls.querySelector("select").value=String(dp);
  controls.querySelectorAll("button").forEach(b=>{b.disabled=!available;b.setAttribute("aria-pressed",String(b.dataset.round===stage))});
 }
 function showRounding(item){
- const parts=numericParts(item),singleStage=view!=="both"?item.roundStage:"";
- item.roundControls.hidden=!item.menu.hidden;
- item.roundLesson.hidden=true;item.result.style.display="";
- syncControls(item.roundControls,item.roundStage,!!parts);
- if(parts&&singleStage){renderLesson(item.roundLesson,parts,singleStage);item.result.style.display="none";item.roundLesson.hidden=false;}
- const dualActive=view==="both"&&!!dualStage;
- item.dualLesson.hidden=!dualActive;
- if(dualActive){if(parts)renderLesson(item.dualLesson,parts,dualStage);else item.dualLesson.hidden=true;}
- syncControls(dualControls,dualStage,Object.values(data).some(x=>!!numericParts(x)));
- fitText(item);
-}
-function applyDp(value){
+  const parts=numericParts(item),singleStage=view!=="both"?item.roundStage:"";
+  item.roundLesson.hidden=true;item.result.style.display="";
+  const any=Object.values(data).some(x=>!!numericParts(x));
+  syncControls(item.roundControls,view==="both"?dualStage:item.roundStage,view==="both"?any:!!parts);
+  if(parts&&singleStage){renderLesson(item.roundLesson,parts,singleStage);item.result.style.display="none";item.roundLesson.hidden=false;}
+  const dualActive=view==="both"&&!!dualStage;
+  item.dualLesson.hidden=!dualActive;
+  if(dualActive){if(parts)renderLesson(item.dualLesson,parts,dualStage);else item.dualLesson.textContent="—";}
+  if(view==="both")for(const other of Object.values(data))syncControls(other.roundControls,dualStage,any);
+  fitText(item);fitDual(item);
+ }
+ function applyDp(value){
  dp=Number(value);try{localStorage.setItem("wc-round-dp-v2",String(dp))}catch(_){}
  for(const item of Object.values(data))showRounding(item);
 }
-dualControls.querySelector("select").addEventListener("change",e=>applyDp(e.target.value));
-dualControls.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
- dualStage=dualStage===b.dataset.round?"":b.dataset.round;
- for(const item of Object.values(data))showRounding(item);
- window.dispatchEvent(new Event("resize"));
-}));
-function resetTeaching(item){
+ function resetTeaching(item){
  item.roundStage="";
  if(dualStage){dualStage="";for(const obj of Object.values(data))showRounding(obj);window.dispatchEvent(new Event("resize"));}
 }
@@ -292,13 +292,16 @@ for(const kind of ["scientific","menu"]){
  const roundControls=document.createElement("div");roundControls.className="wc-round-controls";
  roundControls.innerHTML=controlsMarkup;
  const roundLesson=document.createElement("div");roundLesson.className="wc-round-lesson";roundLesson.hidden=true;
- panel.querySelector(".wc-live-lcd").append(roundLesson);panel.append(roundControls);
+ panel.querySelector(".wc-live-lcd").append(roundLesson);head.insertBefore(roundControls,head.lastElementChild);
  const dualLesson=document.createElement("div");dualLesson.className="wc-dual-lesson";dualLesson.hidden=true;host.insertBefore(dualLesson,frame);
  host.append(panel,sequence,splitter);
  const item=data[kind]={kind,frame,host,panel,sequence,splitter,keyScale:1,live:panel.querySelector(".wc-live-lcd"),expression:panel.querySelector(".wc-live-expression"),result:panel.querySelector(".wc-live-result"),menu:panel.querySelector(".wc-live-menu"),indicators:panel.querySelector(".wc-live-indicators"),chips:sequence.querySelector(".wc-key-chips"),history:sequence.querySelector(".wc-key-history")};
  item.roundControls=roundControls;item.roundLesson=roundLesson;item.dualLesson=dualLesson;item.roundStage="";
  roundControls.querySelector("select").addEventListener("change",e=>applyDp(e.target.value));
- roundControls.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{item.roundStage=item.roundStage===b.dataset.round?"":b.dataset.round;showRounding(item);fitText(item)}));
+ roundControls.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+   if(view==="both"){dualStage=dualStage===b.dataset.round?"":b.dataset.round;for(const obj of Object.values(data))showRounding(obj);window.dispatchEvent(new Event("resize"));}
+   else{item.roundStage=item.roundStage===b.dataset.round?"":b.dataset.round;showRounding(item);}
+  }));
  movable(panel.querySelector(".wc-lcd-head"),panel,host);movable(sequence.querySelector(".wc-lcd-head"),sequence,host);split(item);
  reset.addEventListener("click",()=>{resetLayout(item);resize()});
  sequence.querySelector(".wc-clear-sequence").addEventListener("click",()=>panels.dispatchEvent(new CustomEvent("wc-clear-request",{detail:kind})));
