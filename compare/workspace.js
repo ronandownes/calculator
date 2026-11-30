@@ -35,7 +35,7 @@ function updateMode(){
 }
 function resize(){
  panels.style.setProperty("--wc-header-height",header.offsetHeight+"px");
- for(const item of Object.values(data)){item.frame.contentWindow?.dispatchEvent(new Event("resize"));fitText(item);fitPhysicalLesson(item);fitKeys(item)}
+ for(const item of Object.values(data)){item.frame.contentWindow?.dispatchEvent(new Event("resize"));fitText(item);fitPhysicalLesson(item);requestAnimationFrame(()=>requestAnimationFrame(()=>fitPhysicalLesson(item)));fitKeys(item)}
 }
 toggle.addEventListener("click",()=>{preference=!panels.classList.contains("wc-workspace");updateMode()});
 panels.addEventListener("wc-view-change",e=>{view=e.detail;updateMode()});
@@ -56,8 +56,7 @@ function fitText(item){
  const height=item.live.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
  const width=item.live.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
  const budget=Math.max(24,height-item.indicators.offsetHeight-10);
- const rows=[[item.expression,active?.32:.44,42],[item.result,.46,48]];
- if(active)rows.push([item.roundLesson,.64,30]);
+ const rows=[[item.expression,.44,42],[active?item.roundLesson:item.result,.46,48]];
  for(const [el,ratio,cap] of rows){
    if(el.hidden||getComputedStyle(el).display==="none")continue;
    let size=Math.max(10,Math.min(cap,budget*ratio/1.25,width*.11));
@@ -80,7 +79,8 @@ teachingStyle.textContent=`
 .wc-live-lcd{justify-content:space-between;gap:3px;padding:clamp(5px,1.3vw,18px);overflow:hidden!important;min-height:0!important}
 .wc-live-expression,.wc-live-result{flex:0 0 auto!important;overflow:visible!important;line-height:1.15!important;max-height:none!important;margin:0!important}.wc-live-expression math,.wc-live-result math,.wc-live-expression math *,.wc-live-result math *{font-size:inherit} .wc-live-expression math,.wc-live-result math{font-size:inherit!important}
 .wc-round-lesson,.wc-dual-lesson{font:600 25px/1.15 ui-monospace,monospace;text-align:right;white-space:nowrap;min-height:0}
-.wc-round-lesson{flex:0 0 auto!important;overflow:visible!important}
+.wc-round-lesson{flex:0 0 auto!important;overflow:hidden!important;font-family:"Cambria Math",Georgia,serif;font-weight:700;line-height:1.15;white-space:nowrap;text-align:right}
+ .wc-round-dp{font-size:.38em;white-space:nowrap;margin-left:.35em}
 .wc-round-lesson .boundary,.wc-dual-lesson .boundary{display:inline-block;font-size:.75em;margin:0 .18em;color:#24634b}
 .wc-round-lesson .approx,.wc-dual-lesson .approx{display:block;margin-top:.12em;font-size:.88em}
 .wc-round-lesson .why,.wc-dual-lesson .why{display:block;font:12px/1.2 system-ui;white-space:normal}
@@ -113,61 +113,71 @@ function numericParts(item){
  if(item.result.querySelector("math,mfrac,msqrt")||!raw)return null;
  return decimalParts(raw);
 }
-function renderLesson(lesson,parts,stage){
-  lesson.replaceChildren();
-  const {sign,whole,frac}=parts,kept=frac.padEnd(dp,"0").slice(0,dp),discard=frac.slice(dp);
-  const base=sign+whole+(dp?"."+kept:"");
-  const add=discard.length>0&&Number(discard[0])>=5;
-  const units=BigInt(whole+kept)+(add?1n:0n),str=units.toString().padStart(dp+1,"0");
-  const rounded=(sign==="-"&&units!==0n?"-":"")+(dp?str.slice(0,-dp)+"."+str.slice(-dp):str);
-  const original=document.createElement("span");original.className="wc-original";lesson.append(original);
-  const keep=document.createElement("span");keep.textContent=base;original.append(keep);
-  if(discard){const tail=document.createElement("span");tail.className="discard";const count=stage==="round"?1:8;tail.textContent=discard.slice(0,count)+(discard.length>count?"…":"");original.append(tail)}
-  const truncated=(sign==="-"&&/^0+$/.test(whole+kept)?"":sign)+whole+(dp?"."+kept:"");
-  const exact=!/[1-9]/.test(discard);
-  const answer=document.createElement("span");answer.className="approx";answer.textContent=(exact?"= ":"≈ ")+(stage==="round"?rounded:truncated)+" ("+dp+" DP)";lesson.append(answer);
+function lessonValue(parts,stage,places){
+   const {sign,whole,frac}=parts;
+   if(stage==="truncate"){
+     const kept=frac.padEnd(places+1,"0").slice(0,places+1);
+     return {value:sign+whole+"."+kept+"…",note:""};
+   }
+   const kept=frac.padEnd(places,"0").slice(0,places),discard=frac.slice(places);
+   const units=BigInt(whole+kept)+(Number(discard[0]||0)>=5?1n:0n);
+   const str=units.toString().padStart(places+1,"0");
+   const rounded=(sign==="-"&&units!==0n?"-":"")+(places?str.slice(0,-places)+"."+str.slice(-places):str);
+   return {value:(/[1-9]/.test(discard)?"≈ ":"")+rounded,note:"("+places+" dp)"};
+ }
+ function renderLesson(lesson,parts,stage){
+   const {value,note}=lessonValue(parts,stage,dp);
+   const doc=lesson.ownerDocument;
+   const number=doc.createElement("span");number.textContent=value;
+   lesson.replaceChildren(number);
+   if(note){const label=doc.createElement("span");label.className="wc-round-dp";label.textContent=note;lesson.append(label);}
  }
  function fitPhysicalLesson(item){
-  const el=item.physicalLesson,root=el?.parentElement;
-  if(!el||el.hidden||!root||!root.clientWidth)return;
-  const doc=root.ownerDocument,expr=doc.querySelector(item.kind==="scientific"?"#expression":"#display .expression");
-  const rr=root.getBoundingClientRect(),er=expr?.getBoundingClientRect();
-  const scale=rr.height/Math.max(1,root.offsetHeight)||1;
-  const top=er?Math.max(0,(er.bottom-rr.top)/scale):24;
-  const room=Math.max(1,root.clientHeight-top-9);
-  el.style.maxHeight=room+"px";
-  let size=Math.max(1,Math.min(44,Math.floor(room/2.3)));
-  el.style.fontSize=size+"px";
-  while(size>1&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>room+1)){size--;el.style.fontSize=size+"px"}
+   const el=item.physicalLesson,root=el?.parentElement,result=item.physicalResult;
+   if(!el||el.hidden||!root||!result?.isConnected||!root.clientWidth)return;
+   const rr=root.getBoundingClientRect(),br=result.getBoundingClientRect();
+   const sx=rr.width/Math.max(1,root.offsetWidth)||1,sy=rr.height/Math.max(1,root.offsetHeight)||1;
+   const css=root.ownerDocument.defaultView.getComputedStyle(result);
+   el.style.left=((br.left-rr.left)/sx-root.clientLeft)+"px";
+   el.style.top=((br.top-rr.top)/sy-root.clientTop)+"px";
+   el.style.width=(br.width/sx)+"px";
+   el.style.height=(br.height/sy)+"px";
+   el.style.padding=css.padding;
+   el.style.fontFamily=css.fontFamily;el.style.fontWeight=css.fontWeight;
+   el.style.fontStyle=css.fontStyle;el.style.letterSpacing=css.letterSpacing;
+   el.style.lineHeight=css.lineHeight;el.style.color=css.color;
+   let size=parseFloat(css.fontSize)||32;
+   el.style.fontSize=size+"px";
+   while(size>1&&el.scrollWidth>el.clientWidth+1){size--;el.style.fontSize=size+"px";}
  }
  function updatePhysicalLesson(item,parts,stage){
-  const doc=item.frame.contentDocument;if(!doc)return;
-  const root=doc.querySelector(item.kind==="scientific"?".calculator .screen":".device .lcd");
-  if(!root)return;
-  const result=doc.querySelector(item.kind==="scientific"?"#result":"#display .result");
-  const active=!!(parts&&stage&&result&&result.textContent.trim()&&item.menu.hidden);
-  if(item.physicalResult&&(!active||item.physicalResult!==result))item.physicalResult.removeAttribute("data-wc-rounded-result");
-  if(!active){if(item.physicalLesson)item.physicalLesson.hidden=true;item.physicalResult=null;return;}
-  if(!doc.getElementById("wc-round-lcd-style")){
-    const style=doc.createElement("style");style.id="wc-round-lcd-style";
-    style.textContent=`
-      .screen,.lcd{position:relative!important}
-      [data-wc-rounded-result]{visibility:hidden!important;pointer-events:none!important}
-      .wc-physical-lesson{position:absolute!important;z-index:8;bottom:6px;left:12px;right:12px;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:0;overflow:hidden;text-align:right;white-space:nowrap;font:700 32px/1.1 "Cambria Math",Georgia,serif;color:inherit;pointer-events:none;font-variant-numeric:lining-nums tabular-nums}
-      .wc-physical-lesson[hidden]{display:none!important}
-      .wc-physical-lesson .discard{opacity:.45}
-      .wc-physical-lesson .approx{font-size:.9em}
-    `;
-    doc.head.append(style);
-  }
-  if(!item.physicalLesson||item.physicalLesson.ownerDocument!==doc||item.physicalLesson.parentElement!==root){
-    item.physicalLesson=doc.createElement("div");item.physicalLesson.className="wc-physical-lesson";item.physicalLesson.hidden=true;root.append(item.physicalLesson);
-  }
-  item.physicalResult=result;result.setAttribute("data-wc-rounded-result","");
-  const key=JSON.stringify([parts,stage,dp]);
-  if(item.physicalKey!==key||!item.physicalLesson.hasChildNodes()){renderLesson(item.physicalLesson,parts,stage);item.physicalKey=key;}
-  item.physicalLesson.hidden=false;
-  fitPhysicalLesson(item);
+   const doc=item.frame.contentDocument;if(!doc)return;
+   const root=doc.querySelector(item.kind==="scientific"?".calculator .screen":".device .lcd");
+   if(!root)return;
+   const result=doc.querySelector(item.kind==="scientific"?"#result":"#display .result");
+   const active=!!(parts&&stage&&result&&result.textContent.trim()&&item.menu.hidden);
+   if(item.physicalResult&&(!active||item.physicalResult!==result))item.physicalResult.removeAttribute("data-wc-rounded-result");
+   if(!active){if(item.physicalLesson)item.physicalLesson.hidden=true;item.physicalResult=null;return;}
+   if(!doc.getElementById("wc-round-lcd-style")){
+     const style=doc.createElement("style");style.id="wc-round-lcd-style";
+     style.textContent=`
+       .screen,.lcd{position:relative!important}
+       [data-wc-rounded-result]{visibility:hidden!important;pointer-events:none!important}
+       .wc-physical-lesson{position:absolute!important;z-index:8;box-sizing:border-box;display:block;text-align:right;overflow:hidden;white-space:nowrap;pointer-events:none;font-variant-numeric:lining-nums tabular-nums}
+       .wc-physical-lesson[hidden]{display:none!important}
+       .wc-physical-lesson .wc-round-dp{font-size:.38em;white-space:nowrap;margin-left:.35em}
+     `;
+     doc.head.append(style);
+   }
+   if(!item.physicalLesson||item.physicalLesson.ownerDocument!==doc||item.physicalLesson.parentElement!==root){
+     item.physicalLesson=doc.createElement("div");item.physicalLesson.className="wc-physical-lesson";item.physicalLesson.hidden=true;root.append(item.physicalLesson);
+   }
+   item.physicalResult=result;result.setAttribute("data-wc-rounded-result","");
+   const key=JSON.stringify([parts,stage,dp]);
+   if(item.physicalKey!==key||!item.physicalLesson.hasChildNodes()){renderLesson(item.physicalLesson,parts,stage);item.physicalKey=key;}
+   item.physicalLesson.hidden=false;
+   fitPhysicalLesson(item);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>fitPhysicalLesson(item)));
  }
  function syncControls(controls,stage,available){
  controls.querySelector("select").value=String(dp);
