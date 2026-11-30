@@ -97,7 +97,7 @@ teachingStyle.textContent=`
 .wc-dual-lesson .why{font-size:10px}
 `;
 document.head.append(teachingStyle);
-const controlsMarkup='<button type="button" data-round="truncate">Truncate</button><button type="button" data-round="round">Round</button><select aria-label="DP" title="DP">'+Array.from({length:10},(_,n)=>'<option value="'+n+'">'+n+' DP</option>').join("")+'</select>';
+const controlsMarkup='<button type="button" data-round="exact" title="Restore the exact mathematical answer where available">Exact</button><button type="button" data-round="decimal" title="Restore normal calculator decimal precision (10 significant digits in normal mode)">Decimal</button><button type="button" data-round="truncate">Truncate</button><button type="button" data-round="round">Round</button><select aria-label="DP" title="DP">'+Array.from({length:10},(_,n)=>'<option value="'+n+'">'+n+' DP</option>').join("")+'</select>';
 function decimalParts(raw){
  const m=raw.trim().replace(/−/g,"-").match(/^([+-]?)(\d+)(?:\.(\d*))?(?:e([+-]?\d+))?$/i);
  if(!m)return null;
@@ -123,7 +123,7 @@ function lessonValue(parts,stage,places){
    const units=BigInt(whole+kept)+(Number(discard[0]||0)>=5?1n:0n);
    const str=units.toString().padStart(places+1,"0");
    const rounded=(sign==="-"&&units!==0n?"-":"")+(places?str.slice(0,-places)+"."+str.slice(-places):str);
-   return {value:(/[1-9]/.test(discard)?"≈ ":"")+rounded,note:"("+places+" dp)"};
+   return {value:(/[1-9]/.test(discard)?"≈ ":"")+rounded,note:"("+places+"dp)"};
  }
  function renderLesson(lesson,parts,stage){
    const {value,note}=lessonValue(parts,stage,dp);
@@ -188,8 +188,9 @@ function showRounding(item){
   item.roundLesson.hidden=true;item.result.style.display="";
   const any=Object.values(data).some(x=>!!numericParts(x));
   syncControls(item.roundControls,stage,view==="both"?any:!!parts);
-  if(parts&&stage){renderLesson(item.roundLesson,parts,stage);item.result.style.display="none";item.roundLesson.hidden=false;}
-  updatePhysicalLesson(item,parts,stage);
+  const teaching=stage==="truncate"||stage==="round";
+  if(parts&&teaching){renderLesson(item.roundLesson,parts,stage);item.result.style.display="none";item.roundLesson.hidden=false;}
+  updatePhysicalLesson(item,parts,teaching?stage:"");
   if(view==="both")for(const other of Object.values(data))syncControls(other.roundControls,dualStage,any);
   fitText(item);
  }
@@ -356,8 +357,18 @@ for(const kind of ["scientific","menu"]){
  item.roundControls=roundControls;item.roundLesson=roundLesson;item.roundStage="";
  roundControls.querySelector("select").addEventListener("change",e=>applyDp(e.target.value));
  roundControls.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
-   if(view==="both"){dualStage=dualStage===b.dataset.round?"":b.dataset.round;for(const obj of Object.values(data))showRounding(obj);window.dispatchEvent(new Event("resize"));}
-   else{item.roundStage=item.roundStage===b.dataset.round?"":b.dataset.round;showRounding(item);}
+   const stage=b.dataset.round,format=stage==="exact"||stage==="decimal";
+   const targets=view==="both"?Object.values(data):[item];
+   if(view==="both")dualStage=stage;
+   else item.roundStage=stage;
+   for(const obj of targets){
+     if(format){
+       updatePhysicalLesson(obj,null,"");
+       obj.frame.contentWindow?.wcSetAnswerFormat?.(stage);
+       refresh(obj);
+     }else showRounding(obj);
+   }
+   window.dispatchEvent(new Event("resize"));
   }));
  movable(panel.querySelector(".wc-lcd-head"),panel,host);movable(sequence.querySelector(".wc-lcd-head"),sequence,host);split(item);
  reset.addEventListener("click",()=>{resetLayout(item);resize()});
