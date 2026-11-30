@@ -35,7 +35,7 @@ function updateMode(){
 }
 function resize(){
  panels.style.setProperty("--wc-header-height",header.offsetHeight+"px");
- for(const item of Object.values(data)){item.frame.contentWindow?.dispatchEvent(new Event("resize"));fitText(item);fitDual(item);fitKeys(item)}
+ for(const item of Object.values(data)){item.frame.contentWindow?.dispatchEvent(new Event("resize"));fitText(item);fitPhysicalLesson(item);fitKeys(item)}
 }
 toggle.addEventListener("click",()=>{preference=!panels.classList.contains("wc-workspace");updateMode()});
 panels.addEventListener("wc-view-change",e=>{view=e.detail;updateMode()});
@@ -84,13 +84,16 @@ teachingStyle.textContent=`
 .wc-round-lesson .boundary,.wc-dual-lesson .boundary{display:inline-block;font-size:.75em;margin:0 .18em;color:#24634b}
 .wc-round-lesson .approx,.wc-dual-lesson .approx{display:block;margin-top:.12em;font-size:.88em}
 .wc-round-lesson .why,.wc-dual-lesson .why{display:block;font:12px/1.2 system-ui;white-space:normal}
-.pane-head .wc-round-controls{padding:0;gap:3px;flex-wrap:nowrap;margin-left:auto;font:11px Arial,sans-serif}
- .pane-head .wc-round-controls button,.pane-head .wc-round-controls select{padding:2px 5px;border-radius:4px;line-height:1.1}
+.pane-head .wc-round-controls{padding:0;gap:5px;flex-wrap:nowrap;margin-left:auto;font:13px Arial,sans-serif}
+ .panels .pane-head{height:32px}
+ .panels.wc-workspace .pane-head{height:32px}
+ .panels.wc-workspace .pane iframe{top:32px}
+ .pane-head .wc-round-controls button,.pane-head .wc-round-controls select{padding:4px 8px;border-radius:5px;line-height:1.15;min-height:25px}
  .wc-round-lesson .discard,.wc-dual-lesson .discard{color:#66736b}
  .wc-dual-lesson{box-sizing:border-box;margin:2px auto;padding:3px 8px;background:#d8e5d8;color:#17251b;border:1px solid #a4aea7;border-radius:5px;width:96%;height:32px;overflow:hidden;font-size:18px;text-align:center;display:flex;align-items:center;justify-content:center;gap:.55em}
  .wc-dual-lesson .approx{display:inline-block;margin:0}
- @media(max-width:760px){.mode-both .pane-head h2{display:none}.mode-both .pane-head .focus-view{font-size:0}.mode-both .pane-head .focus-view::before{content:"⛶";font-size:16px}}
- @media(max-width:450px){.mode-both .pane-head{height:auto;min-height:24px;flex-wrap:wrap;justify-content:center}.mode-both .pane-head .wc-round-controls{margin:0;gap:2px}.mode-both .pane-head .wc-round-controls button,.mode-both .pane-head .wc-round-controls select{padding:2px;font-size:10px}}
+ @media(max-width:960px){.mode-both .pane-head h2{display:none}.mode-both .pane-head .focus-view{font-size:0}.mode-both .pane-head .focus-view::before{content:"⛶";font-size:16px}}
+ @media(max-width:550px){.panels.mode-both .pane-head{height:auto;min-height:32px;flex-wrap:wrap;justify-content:center}.mode-both .pane-head .wc-round-controls{margin:0;gap:2px}.mode-both .pane-head .wc-round-controls button,.mode-both .pane-head .wc-round-controls select{padding:3px;font-size:11px}}
 .wc-dual-lesson .why{font-size:10px}
 `;
 document.head.append(teachingStyle);
@@ -124,33 +127,68 @@ function renderLesson(lesson,parts,stage){
   const exact=!/[1-9]/.test(discard);
   const answer=document.createElement("span");answer.className="approx";answer.textContent=(exact?"= ":"≈ ")+(stage==="round"?rounded:truncated)+" ("+dp+" DP)";lesson.append(answer);
  }
- function fitDual(item){
-  const el=item.dualLesson;if(el.hidden||!el.clientWidth)return;
-  let size=18;el.style.fontSize=size+"px";
-  while(size>8&&el.scrollWidth>el.clientWidth){size-=1;el.style.fontSize=size+"px"}
+ function fitPhysicalLesson(item){
+  const el=item.physicalLesson,root=el?.parentElement;
+  if(!el||el.hidden||!root||!root.clientWidth)return;
+  const doc=root.ownerDocument,expr=doc.querySelector(item.kind==="scientific"?"#expression":"#display .expression");
+  const rr=root.getBoundingClientRect(),er=expr?.getBoundingClientRect();
+  const scale=rr.height/Math.max(1,root.offsetHeight)||1;
+  const top=er?Math.max(0,(er.bottom-rr.top)/scale):24;
+  const room=Math.max(1,root.clientHeight-top-9);
+  el.style.maxHeight=room+"px";
+  let size=Math.max(1,Math.min(44,Math.floor(room/2.3)));
+  el.style.fontSize=size+"px";
+  while(size>1&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>room+1)){size--;el.style.fontSize=size+"px"}
+ }
+ function updatePhysicalLesson(item,parts,stage){
+  const doc=item.frame.contentDocument;if(!doc)return;
+  const root=doc.querySelector(item.kind==="scientific"?".calculator .screen":".device .lcd");
+  if(!root)return;
+  const result=doc.querySelector(item.kind==="scientific"?"#result":"#display .result");
+  const active=!!(parts&&stage&&result&&result.textContent.trim()&&item.menu.hidden);
+  if(item.physicalResult&&(!active||item.physicalResult!==result))item.physicalResult.removeAttribute("data-wc-rounded-result");
+  if(!active){if(item.physicalLesson)item.physicalLesson.hidden=true;item.physicalResult=null;return;}
+  if(!doc.getElementById("wc-round-lcd-style")){
+    const style=doc.createElement("style");style.id="wc-round-lcd-style";
+    style.textContent=`
+      .screen,.lcd{position:relative!important}
+      [data-wc-rounded-result]{visibility:hidden!important;pointer-events:none!important}
+      .wc-physical-lesson{position:absolute!important;z-index:8;bottom:6px;left:12px;right:12px;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:0;overflow:hidden;text-align:right;white-space:nowrap;font:700 32px/1.1 "Cambria Math",Georgia,serif;color:inherit;pointer-events:none;font-variant-numeric:lining-nums tabular-nums}
+      .wc-physical-lesson[hidden]{display:none!important}
+      .wc-physical-lesson .discard{opacity:.45}
+      .wc-physical-lesson .approx{font-size:.9em}
+    `;
+    doc.head.append(style);
+  }
+  if(!item.physicalLesson||item.physicalLesson.ownerDocument!==doc||item.physicalLesson.parentElement!==root){
+    item.physicalLesson=doc.createElement("div");item.physicalLesson.className="wc-physical-lesson";item.physicalLesson.hidden=true;root.append(item.physicalLesson);
+  }
+  item.physicalResult=result;result.setAttribute("data-wc-rounded-result","");
+  const key=JSON.stringify([parts,stage,dp]);
+  if(item.physicalKey!==key||!item.physicalLesson.hasChildNodes()){renderLesson(item.physicalLesson,parts,stage);item.physicalKey=key;}
+  item.physicalLesson.hidden=false;
+  fitPhysicalLesson(item);
  }
  function syncControls(controls,stage,available){
  controls.querySelector("select").value=String(dp);
  controls.querySelectorAll("button").forEach(b=>{b.disabled=!available;b.setAttribute("aria-pressed",String(b.dataset.round===stage))});
 }
 function showRounding(item){
-  const parts=numericParts(item),singleStage=view!=="both"?item.roundStage:"";
+  const parts=numericParts(item),stage=view==="both"?dualStage:item.roundStage;
   item.roundLesson.hidden=true;item.result.style.display="";
   const any=Object.values(data).some(x=>!!numericParts(x));
-  syncControls(item.roundControls,view==="both"?dualStage:item.roundStage,view==="both"?any:!!parts);
-  if(parts&&singleStage){renderLesson(item.roundLesson,parts,singleStage);item.result.style.display="none";item.roundLesson.hidden=false;}
-  const dualActive=view==="both"&&!!dualStage;
-  item.dualLesson.hidden=!dualActive;
-  if(dualActive){if(parts)renderLesson(item.dualLesson,parts,dualStage);else item.dualLesson.textContent="—";}
+  syncControls(item.roundControls,stage,view==="both"?any:!!parts);
+  if(parts&&stage){renderLesson(item.roundLesson,parts,stage);item.result.style.display="none";item.roundLesson.hidden=false;}
+  updatePhysicalLesson(item,parts,stage);
   if(view==="both")for(const other of Object.values(data))syncControls(other.roundControls,dualStage,any);
-  fitText(item);fitDual(item);
+  fitText(item);
  }
  function applyDp(value){
  dp=Number(value);try{localStorage.setItem("wc-round-dp-v2",String(dp))}catch(_){}
  for(const item of Object.values(data))showRounding(item);
 }
  function resetTeaching(item){
- item.roundStage="";
+ item.roundStage="";updatePhysicalLesson(item,null,"");
  if(dualStage){dualStage="";for(const obj of Object.values(data))showRounding(obj);window.dispatchEvent(new Event("resize"));}
 }
 function refresh(item){
@@ -167,7 +205,7 @@ function refresh(item){
  const modeName=sci?(isMenu?"Menu":"Calculate"):({home:"Home",menu:"Menu",stats:"Statistics",table:"Table",box:"Math Box"})[hint]||(isMenu?"Menu":"Calculate");
  item.panel.querySelector(".wc-display-mode").textContent=modeName;
  item.menu.hidden=!isMenu;item.expression.hidden=isMenu;item.result.hidden=isMenu;
- if(isMenu){cloneInto(screen,item.menu);}
+ if(isMenu){cloneInto(screen,item.menu);item.menu.querySelectorAll(".wc-physical-lesson").forEach(n=>n.remove());}
  else{cloneInto(expr,item.expression);cloneInto(result,item.result);}
  showRounding(item);
  fitText(item);
@@ -197,7 +235,7 @@ function attach(item){
  const root=doc.querySelector(item.kind==="scientific"?".calculator .screen":".device .lcd");if(!root)return;
  let pending=false;
  function queue(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;refresh(item)})}
- item.observer=new MutationObserver(queue);item.observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class"]});
+ item.observer=new MutationObserver(records=>{if(records.some(record=>{const el=item.physicalLesson;if(!el)return true;if(el===record.target||el.contains(record.target))return false;if(record.type==="childList"&&[...record.addedNodes,...record.removedNodes].every(n=>n===el))return false;return true;}))queue();});item.observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class"]});
  doc.addEventListener("click",e=>{
    const b=e.target.closest?.("button");
    if(!b||e.defaultPrevented||b.closest(".wc-focus-hidden"))return;
@@ -293,10 +331,10 @@ for(const kind of ["scientific","menu"]){
  roundControls.innerHTML=controlsMarkup;
  const roundLesson=document.createElement("div");roundLesson.className="wc-round-lesson";roundLesson.hidden=true;
  panel.querySelector(".wc-live-lcd").append(roundLesson);head.insertBefore(roundControls,head.lastElementChild);
- const dualLesson=document.createElement("div");dualLesson.className="wc-dual-lesson";dualLesson.hidden=true;host.insertBefore(dualLesson,frame);
+
  host.append(panel,sequence,splitter);
  const item=data[kind]={kind,frame,host,panel,sequence,splitter,keyScale:1,live:panel.querySelector(".wc-live-lcd"),expression:panel.querySelector(".wc-live-expression"),result:panel.querySelector(".wc-live-result"),menu:panel.querySelector(".wc-live-menu"),indicators:panel.querySelector(".wc-live-indicators"),chips:sequence.querySelector(".wc-key-chips"),history:sequence.querySelector(".wc-key-history")};
- item.roundControls=roundControls;item.roundLesson=roundLesson;item.dualLesson=dualLesson;item.roundStage="";
+ item.roundControls=roundControls;item.roundLesson=roundLesson;item.roundStage="";
  roundControls.querySelector("select").addEventListener("change",e=>applyDp(e.target.value));
  roundControls.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
    if(view==="both"){dualStage=dualStage===b.dataset.round?"":b.dataset.round;for(const obj of Object.values(data))showRounding(obj);window.dispatchEvent(new Event("resize"));}
