@@ -2293,6 +2293,13 @@ setLedMode("rainbow");
     else if(k==="/"){e.preventDefault();press("÷")}
     else if(k==="^"||k==="("||k===")"||k===","||k===":"){e.preventDefault();press(k)}
   });
+  window.wcSetAnswerFormat=function(mode){
+    if(state.view!=="calculate"||!Number.isFinite(state.answer)||state.factorText)return false;
+    if(mode!=="exact"&&mode!=="decimal")return false;
+    state.decimal=mode==="decimal";
+    render();
+    return true;
+  };
   window.wcEngine={clear(){
     Object.assign(state,{view:"calculate",menu:null,back:"calculate",selection:0,shift:false,expr:"",answer:null,message:"",factorText:null,mathEditor:null,logDraft:null,decimal:false});
     render();
