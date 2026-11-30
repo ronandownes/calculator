@@ -1030,7 +1030,7 @@ body[data-menu-shift-colour="neutral"]{--menu-shift:#535b65;--menu-shift-dark:#d
 .lcd .indicators #screen-hint:empty{display:none}
 body.calc-mode-active .lcd .indicators #calc-root-indicator{display:block}
 body:not(.calc-mode-active) .lcd .indicators #angle{margin-left:auto}
-</style><link rel="stylesheet" href="../calculator-colour-families.css?v=2"><style id="hide-colour-status">.skin-rail .skin-status[hidden],.menu-sidebar .skin-status[hidden]{display:none!important}</style><link rel="stylesheet" href="../clean-calculator.css?v=10"><script defer src="../resource-menu.js?v=20261130-2"></script></head>
+</style><link rel="stylesheet" href="../calculator-colour-families.css?v=2"><style id="hide-colour-status">.skin-rail .skin-status[hidden],.menu-sidebar .skin-status[hidden]{display:none!important}</style><link rel="stylesheet" href="../clean-calculator.css?v=10"><script defer src="../resource-menu.js?v=20261130-2"></script><style id="wc-math-key-glyphs">.wc-math-key-x,.wc-math-key-power{font-family:Georgia,"Times New Roman",serif}.wc-math-key-x{display:inline-block;font-size:1.08em;font-style:italic;font-weight:600;letter-spacing:-.055em;line-height:1}.wc-math-key-power{display:inline-flex;align-items:flex-start;justify-content:center;white-space:nowrap;vertical-align:middle;font-size:26px;font-style:normal;font-weight:600;line-height:.92}.wc-math-key-power .wc-math-key-x{font-size:1em}.wc-math-key-power sup{font-family:Georgia,"Times New Roman",serif;font-size:.46em;font-style:normal;font-weight:600;line-height:1;margin-left:.03em}.keys button.key[data-cmd="x"] .wc-math-key-x{font-size:22px}.keys button.key[data-cmd="square"] .wc-math-key-power{font-size:27px}.keys button.key[data-cmd="power"]::before{content:"x";left:calc(50% - 9px);width:16px;bottom:calc(100% + 2px);color:var(--menu-shift);font:italic 600 14px/1 Georgia,"Times New Roman",serif;text-align:center}.keys button.key[data-cmd="power"]::after{content:"−1";position:absolute;left:calc(50% + 1px);bottom:calc(100% + 8px);color:var(--menu-shift);font:600 8px/1 Georgia,"Times New Roman",serif;text-align:left;white-space:nowrap;pointer-events:none}body.menu-dark .keys button.key[data-cmd="power"]::before,body.menu-dark .keys button.key[data-cmd="power"]::after{color:var(--menu-shift-dark)}</style></head>
 <body class="menu-light menu-rail-collapsed">
 <div class="menu-layout">
 <aside class="menu-sidebar" aria-label="Calculator selection">
@@ -1084,11 +1084,11 @@ body:not(.calc-mode-active) .lcd .indicators #angle{margin-left:auto}
       <div class="cw-function"><span class="cw-function-label">TOOLS</span><button class="cw-function-key" data-cmd="tools" aria-label="Tools" type="button">•••</button></div>
     </div>
     <div class="cw-upper-keys keys" aria-label="Scientific functions">
-      <button class="key secondary" data-cmd="x" data-shift-label="QR">𝑥</button>
+      <button class="key secondary" data-cmd="x" data-shift-label="QR" aria-label="Enter x"><span class="wc-math-key-x" aria-hidden="true">x</span></button>
       <button class="key" data-cmd="fraction" data-shift-label="▣" aria-label="Fraction"><span class="fraction-key-glyph"><span>□</span><span>□</span></span></button>
       <button class="key" data-cmd="sqrt" data-shift-label="∛" aria-label="Square root"><svg class="root-key-icon" viewBox="0 0 52 36" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" style="display:block;width:1.65em;height:1.25em;margin:auto"><path d="M3 19 H10 L16 32 L26 5 H49" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linejoin="miter"/><rect x="32" y="12" width="12" height="13" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button>
-      <button class="key" data-cmd="power" data-shift-label="x⁻¹"><math aria-hidden="true"><msup><mo>□</mo><mo>□</mo></msup></math></button>
-      <button class="key" data-cmd="square" data-shift-label="log"><math aria-hidden="true"><msup><mi>x</mi><mn>2</mn></msup></math></button>
+      <button class="key" data-cmd="power" data-shift-label="x⁻¹" aria-label="Power; shift for x to the minus one"><math aria-hidden="true"><msup><mo>□</mo><mo>□</mo></msup></math></button>
+      <button class="key" data-cmd="square" data-shift-label="log" aria-label="x squared"><span class="wc-math-key-power" aria-hidden="true"><span class="wc-math-key-x">x</span><sup>2</sup></span></button>
       <button class="key" data-cmd="log" data-shift-label="ln"><math aria-hidden="true"><msub><mi>log</mi><mi>a</mi></msub><mi>□</mi></math></button>
       <button class="key" data-cmd="ans">Ans</button>
       <button class="key" data-cmd="sin" data-shift-label="sin⁻¹">sin</button>
