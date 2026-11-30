@@ -509,6 +509,8 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
    const actual=doc.location.pathname.replace(/index\.html$/,"").replace(/\/$/,"");
    const expected=new URL(frame.getAttribute("src"),location.href).pathname.replace(/index\.html$/,"").replace(/\/$/,"");
    if(actual!==expected){frame.src=frame.getAttribute("src");return;}
+   if(frame._wcObservedDoc===doc)return;
+   frame._wcObservedDoc=doc;
    installComparisonStyle(kind);
    doc.body.classList.add("wc-embedded");
    doc.addEventListener("click",event=>{
@@ -525,8 +527,7 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
     // Capturing input avoids modifying the calculators' existing calculation engines.
    const relay=event=>{
      if(suppressed||event.repeat)return;
-     // Keyboard activation of a focused button also generates a click; mirror once.
-     if(event.type==="keydown"&&doc.activeElement?.closest?.("button"))return;
+     // Calculator keyboard handlers consume digits and Enter even with a focused key.
      const action=kindEvent(kind,event);
      if(!action){
        const button=event.type==="click"&&event.target?.closest?.("#keys button[data-key],.cw-upper-keys button[data-cmd],.cw-number-keys button[data-cmd]")||null;
@@ -541,8 +542,9 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
      const token=++serial;
      pending=pending.then(()=>mirror(kind,action,token)).catch(e=>status("Mirroring paused: "+e.message));
    };
-   doc.addEventListener("click",relay,true);
-   doc.addEventListener("keydown",relay,true);
+   // Window capture runs before the structured-entry editor can stop propagation.
+   doc.defaultView.addEventListener("click",relay,true);
+   doc.defaultView.addEventListener("keydown",relay,true);
    // Make each calculator larger in a narrow classroom panel and let it scroll vertically.
    const rail=doc.getElementById(kind==="scientific"?"toggleCalculatorRail":"menuRailToggle");
    if(rail&&rail.getAttribute("aria-expanded")!=="false")rail.click();
@@ -578,4 +580,4 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
  chooseView(["both","scientific","menu"].includes(location.hash.slice(1))?location.hash.slice(1):"both");
 })();
 </script>
-<script src="workspace.js?v=12"></script></body></html>
+<script src="workspace.js?v=13"></script></body></html>
