@@ -116,11 +116,11 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
 <main class="panels mode-both" id="panels" aria-label="Calculator comparison">
  <section class="pane" id="scientific-pane">
   <div class="pane-head"><h2>Scientific calculator</h2><button class="focus-view" type="button" data-focus-view="scientific" aria-label="Show only scientific calculator" title="Focus scientific calculator">⛶</button></div>
-  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=22&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=23&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
  <section class="pane" id="menu-pane">
   <div class="pane-head"><h2>Menu-driven calculator</h2><button class="focus-view" type="button" data-focus-view="menu" aria-label="Show only menu-driven calculator" title="Focus menu-driven calculator">⛶</button></div>
-  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=22&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=23&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
 </main>
 <p class="note" id="comparisonNote">Supported two-way examples: numbers, arithmetic, proper fraction templates, navigation between numerator and denominator, roots, powers, sin/cos/tan, inverse trig, and EXE/=. Different key sequences are shown when needed. Other modes and specialist functions stay independent rather than giving a potentially incorrect match. For trigonometry, use the same angle unit on both calculators.</p>
@@ -379,7 +379,7 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
        if(!el.closest("#keys"))return null;
        const shifted=doc.getElementById("shift")?.classList.contains("active")||false;
        const key=shifted?(el.dataset.altkey||el.dataset.key):el.dataset.key;
-       return sciToAction(key);
+       return shifted&&key==="="?"approx":sciToAction(key);
      }
      if(el.dataset.cmd==="shift")return null;
      if(el.closest(".cw-dpad")&&frames.menu.contentWindow.menuFractionState){
@@ -417,7 +417,8 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
  function menuToAction(cmd,shifted){
    if(!cmd)return null;
    if(shifted){
-     const specials={"7":"pi","sin":"asin","cos":"acos","tan":"atan","sqrt":"cbrt","square":"log","power":"inversepower","log":"ln","ln":"exp"};
+     if(cmd==="exe")return "approx";
+      const specials={"7":"pi","sin":"asin","cos":"acos","tan":"atan","sqrt":"cbrt","square":"log","power":"inversepower","log":"ln","ln":"exp"};
      if(specials[cmd])return specials[cmd];
      // The menu software treats the remaining shifted digits as normal digits,
      // but specialist shifted functions remain unsupported.
@@ -430,7 +431,8 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
    return safe.has(key)?key:null;
  }
  function sequenceFor(kind,action){
-   if(action==="fraction-next")return ["NEXT"];
+   if(action==="approx")return ["SHIFT",kind==="scientific"?"=":"exe"];
+    if(action==="fraction-next")return ["NEXT"];
    if(action==="fraction-prev")return ["PREV"];
    if(kind==="scientific"){
      const shifted={asin:"sin",acos:"cos",atan:"tan",cbrt:"sqrt",exp:"ln",pi:"tenexp"};
