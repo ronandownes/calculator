@@ -1590,35 +1590,87 @@ setLedMode("rainbow");
       p.node===e.path[i].node&&p.slot===e.path[i].slot);
   }
   function mathNodeMarkup(nodes,path=[]){
-    const ed=state.mathEditor,active=mathCurrent(nodes,path);
-    let out="";
-    for(let i=0;i<=nodes.length;i++){
-      if(active&&!ed.calculated&&i===ed.cursor)
-        out+='<mtext class="menu-math-caret" aria-hidden="true">▏</mtext>';
-      if(i===nodes.length)break;
-      const node=nodes[i];
-      if(node.type==="text"){
-        const v=node.value;
-        out+=/^[0-9]+(?:\.[0-9]+)?$/.test(v)?'<mn>'+escapeHtml(v)+'</mn>':
-          /^[+−×÷=(),^]$/.test(v)?'<mo>'+escapeHtml(v)+'</mo>':
-          '<mtext>'+escapeHtml(v)+'</mtext>';
-        continue;
-      }
-      function slot(which){
-        const selected=mathCurrent(node[which],path.concat([{node,slot:which}]));
-        const children=mathNodeMarkup(node[which],path.concat([{node,slot:which}]));
-        return '<mrow data-math-id="'+node.id+'" data-math-slot="'+which+'"'+
-          ' aria-label="'+(which==="inside"?"Radicand":which==="top"?"Numerator":"Denominator")+'"'+
-          ' class="menu-math-slot'+(selected?' menu-math-selected':'')+'">'+
-          (node[which].length?children:
-            '<mtext class="menu-math-placeholder">□</mtext>'+children)+'</mrow>';
-      }
-      if(node.type==="root"){out+=node.fn==="cbrt"?'<mroot>'+slot("inside")+'<mn>3</mn></mroot>':'<msqrt>'+slot("inside")+'</msqrt>';}
-      else out+='<mfrac linethickness="2.2px">'+slot("top")+slot("bottom")+'</mfrac>';
-    }
-    return out;
+ const ed=state.mathEditor,active=mathCurrent(nodes,path);
+ let out="";
+ const caret='<mtext class="menu-math-caret" aria-hidden="true">▏</mtext>';
+ const blank='<mtext class="menu-math-placeholder">□</mtext>';
+ function textMarkup(value){
+  if(/^\d+(?:\.\d+)?$/.test(value))return '<mn>'+escapeHtml(value)+'</mn>';
+  if(/^[+−×÷=(),-]$/.test(value))return '<mo>'+escapeHtml(value==="-"?"−":value)+'</mo>';
+  if(/^[A-Za-z]+$/.test(value))return '<mi>'+escapeHtml(value)+'</mi>';
+  return '<mtext>'+escapeHtml(value)+'</mtext>';
+ }
+ function exponentMarkup(value){
+  let text=String(value||"").replace(/^\^/,"");
+  if(text.startsWith("(")&&text.endsWith(")"))text=text.slice(1,-1);
+  if(!text)return blank;
+  if(/^[+−-]?\d+(?:\.\d+)?$/.test(text)){
+   const sign=["-","−","+"].includes(text[0])?text[0]:"";
+   const number=sign?text.slice(1):text;
+   return sign?'<mrow><mo>'+(sign==="-"?"−":sign)+'</mo><mn>'+escapeHtml(number)+'</mn></mrow>':'<mn>'+escapeHtml(number)+'</mn>';
   }
-  function mathMarkup(){
+  if(/^[A-Za-z]+$/.test(text))return '<mi>'+escapeHtml(text)+'</mi>';
+  if(text.includes("^")){const body=mathPowerBody(text);if(body)return body;}
+  return '<mtext>'+escapeHtml(text.replace(/-/g,"−"))+'</mtext>';
+ }
+ function nodeMarkup(node){
+  if(node.type==="text")return textMarkup(node.value);
+  function slot(which){
+   const childPath=path.concat([{node,slot:which}]);
+   const selected=mathCurrent(node[which],childPath);
+   const children=mathNodeMarkup(node[which],childPath);
+   const label=which==="inside"?"Radicand":which==="top"?"Numerator":"Denominator";
+   return '<mrow data-math-id="'+node.id+'" data-math-slot="'+which+'" aria-label="'+label+'"'
+    +' class="menu-math-slot'+(selected?' menu-math-selected':'')+'">'
+    +(node[which].length?children:'<mtext class="menu-math-placeholder">□</mtext>'+children)+'</mrow>';
+  }
+  return node.type==="root"
+   ?(node.fn==="cbrt"?'<mroot>'+slot("inside")+'<mn>3</mn></mroot>':'<msqrt>'+slot("inside")+'</msqrt>')
+   :'<mfrac linethickness="2.2px">'+slot("top")+slot("bottom")+'</mfrac>';
+ }
+ for(let i=0;i<=nodes.length;i++){
+  if(active&&!ed.calculated&&i===ed.cursor)out+=caret;
+  if(i===nodes.length)break;
+  const node=nodes[i],next=nodes[i+1];
+  if(node.type==="text"&&node.value.includes("^")){
+   const body=mathPowerBody(node.value);
+   if(body){out+=body;continue;}
+  }
+  if(node.type==="text"&&next?.type==="text"&&(next.value==="^"||next.value.startsWith("^"))){
+   let exponent="",consumed=1;
+   if(next.value==="^"){
+    const first=nodes[i+2];
+    if(first?.type==="text"){
+     exponent=first.value;
+     consumed=2;
+     if(["-","−","+"].includes(exponent)&&nodes[i+3]?.type==="text"){
+      exponent+=nodes[i+3].value;consumed=3;
+     }else if(exponent==="("){
+      const parts=[];let depth=0,j=i+2;
+      for(;j<nodes.length;j++){
+       if(nodes[j].type!=="text")break;
+       const value=nodes[j].value;parts.push(value);
+       for(const character of value){
+        if(character==="(")depth++;
+        else if(character===")")depth--;
+       }
+       if(depth===0){j++;break;}
+      }
+      exponent=parts.join("");
+      consumed=j-(i+1);
+     }
+    }
+   }else exponent=next.value.slice(1);
+   const body=mathPowerBody(node.value+"^"+exponent);
+   out+=body||'<msup><mrow>'+nodeMarkup(node)+'</mrow><mrow>'+exponentMarkup(exponent)+'</mrow></msup>';
+   i+=consumed;
+   continue;
+  }
+  out+=nodeMarkup(node);
+ }
+ return out;
+}
+function mathMarkup(){
     return '<math xmlns="http://www.w3.org/1998/Math/MathML" class="editable-fraction"'+
       ' aria-label="Editable mathematical expression">'+
       '<mrow>'+mathNodeMarkup(state.mathEditor.nodes)+'</mrow></math>';
@@ -1790,7 +1842,78 @@ setLedMode("rainbow");
     state.mathEditor.calculated=false;
     render();return true;
   }
-  function mathsInput(input,pretty){
+  function mathPowerBody(input){
+ let tokens;
+ try{tokens=tokenize(String(input));}catch(_){return null;}
+ let pos=0;
+ const blank='<mtext class="menu-math-placeholder">□</mtext>';
+ const peek=()=>tokens[pos]?.t;
+ function primary(stops=new Set()){
+  const token=tokens[pos];
+  if(!token||stops.has(token.t))return blank;
+  if(token.t==="+"||token.t==="-"){
+   pos++;
+   return '<mrow><mo>'+(token.t==="-"?"−":"+")
+    +'</mo>'+expression(35,stops)+'</mrow>';
+  }
+  if(token.t==="num"){
+   pos++;
+   return '<mn>'+escapeHtml(String(token.v))+'</mn>';
+  }
+  if(token.t==="word"){
+   pos++;
+   const name=String(token.v);
+   if(name==="pi")return '<mi>π</mi>';
+   if(funcs.has(name)&&peek()==="("){
+    pos++;
+    const args=[];
+    if(peek()!==")"){
+     while(pos<tokens.length){
+      args.push(expression(0,new Set([",",")"])));
+      if(peek()===","){pos++;continue;}
+      break;
+     }
+    }
+    if(peek()===")")pos++;
+    if(name==="sqrt")return '<msqrt><mrow>'+(args[0]||blank)+'</mrow></msqrt>';
+    if(name==="cbrt")return '<mroot><mrow>'+(args[0]||blank)+'</mrow><mn>3</mn></mroot>';
+    return '<mrow><mi mathvariant="normal">'+escapeHtml(name)+'</mi><mo>(</mo>'
+      +args.join('<mo>,</mo>')+'<mo>)</mo></mrow>';
+   }
+   return '<mi>'+escapeHtml(name)+'</mi>';
+  }
+  if(token.t==="("){
+   pos++;
+   const inside=expression(0,new Set([")"]));
+   if(peek()===")")pos++;
+   return '<mrow><mo>(</mo>'+inside+'<mo>)</mo></mrow>';
+  }
+  pos++;
+  return '<mo>'+escapeHtml(token.t==="*"?"×":token.t==="/"?"÷":token.t==="-"?"−":token.t)+'</mo>';
+ }
+ function expression(min=0,stops=new Set()){
+  let left=primary(stops);
+  while(pos<tokens.length&&!stops.has(peek())){
+   const op=peek();
+   if(op==="!"||op==="%"){
+    pos++;
+    left='<mrow>'+left+'<mo>'+op+'</mo></mrow>';
+    continue;
+   }
+   const precedence=({"+":10,"-":10,"*":20,"/":20,"^":40}[op]??-1);
+   if(precedence<min)break;
+   pos++;
+   const right=expression(op==="^"?precedence:precedence+1,stops);
+   if(op==="^")left='<msup><mrow>'+left+'</mrow><mrow>'+right+'</mrow></msup>';
+   else if(op==="/")left='<mfrac><mrow>'+left+'</mrow><mrow>'+right+'</mrow></mfrac>';
+   else left='<mrow>'+left+'<mo>'+(op==="-"?"−":op==="*"?"×":op)+'</mo>'+right+'</mrow>';
+  }
+  return left;
+ }
+ const body=expression(0);
+ return pos===tokens.length?'<mrow>'+body+'</mrow>':null;
+}
+function mathsInput(input,pretty){
     if(state.mathEditor)return mathMarkup();
     const draft=state.logDraft,log=draft||input.match(/^logbase\(([^,]*),([^()]*)\)$/);
     if(log){
@@ -1813,10 +1936,7 @@ setLedMode("rainbow");
         (root[1]==="sqrt"?'<msqrt>'+inside+'</msqrt>':
          '<mroot>'+inside+'<mn>3</mn></mroot>')+'</math>';
     }
-    const power=input.match(/^(-?\d+(?:\.\d+)?|\w+)\^(-?\d+(?:\.\d+)?|\w+)$/);
-    if(power)return '<math xmlns="http://www.w3.org/1998/Math/MathML"><msup><mn>'+
-      escapeHtml(power[1])+'</mn><mn>'+escapeHtml(power[2])+'</mn></msup></math>';
-    const common=input.match(/^(log|ln)\(([^()]*)\)$/);
+    if(input.includes("^")){const body=mathPowerBody(input);if(body)return '<math xmlns="http://www.w3.org/1998/Math/MathML">'+body+'</math>';} const common=input.match(/^(log|ln)\(([^()]*)\)$/);
     if(common)return '<math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi mathvariant="normal">'+
       common[1]+'</mi><mo>(</mo><mtext>'+escapeHtml(common[2]||"□")+
       '</mtext><mo>)</mo></mrow></math>';
