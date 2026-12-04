@@ -71,7 +71,8 @@
   }
   function radicalExpression(input) {
     // Handle the common square-root sequences before falling back to a decimal.
-    const s=input.replace(/\s/g,"");
+    // Structured keypad roots serialize as sqrt(...); accept the older √(...) form too.
+    const s=input.replace(/\s/g,"").replace(/sqrt\(/g,"√(").replace(/\*/g,"×");
     let multiplier=1, radicand=0;
     let m=s.match(/^√\((\d+)\)$/);
     if(m)radicand=Number(m[1]);
@@ -79,6 +80,7 @@
     else if((m=s.match(/^√\((\d+)\)×(\d+)$/))){radicand=Number(m[1]);multiplier=Number(m[2]);}
     else return null;
     if(!Number.isSafeInteger(radicand)||radicand<0||radicand>100000000||!Number.isSafeInteger(multiplier))return null;
+    if(radicand===0||multiplier===0)return "0";
     let root=radicand,outer=multiplier;
     for(let k=2;k*k<=root;k++){
       while(root%(k*k)===0){root/=k*k;outer*=k;}
