@@ -247,6 +247,8 @@
         if(i<content.length)row.append(nodeMarkup(content[i],steps.concat([{node,slot}])));
       }
     }
+    // Each field is a separate MathML row, including nested radicals and fractions.
+    typesetPowers(row);
     if(!content.length&&activePath(node,slot)&&!editor.calculated)row.append(cursorMarkup());
     row.addEventListener("click",event=>{
       event.stopPropagation();
@@ -309,7 +311,7 @@
   function typesetPowers(row){
     const isExponent=v=>/^(?:[+−-]?\d+|[nxyie])$/.test(v);
     for(const marker of [...row.children]){
-      if(!marker.parentNode)continue;
+      if(marker.parentNode!==row||!["mo","mtext"].includes(marker.localName))continue;
       const text=marker.textContent.trim();
       if(!text.startsWith("^"))continue;
       let exponent=text.slice(1),taken=[];
@@ -317,11 +319,11 @@
         exponent=exponent.slice(1,-1);
       if(!exponent){
         let next=marker.nextElementSibling;
-        if(!next)continue;
+        if(!next||!["mn","mi","mo","mtext"].includes(next.localName))continue;
         exponent=next.textContent.trim();
         taken.push(next);
         if((exponent==="−"||exponent==="-"||exponent==="+")&&
-           next.nextElementSibling && /^\d+$/.test(next.nextElementSibling.textContent.trim())){
+           next.nextElementSibling?.localName==="mn" && /^\d+$/.test(next.nextElementSibling.textContent.trim())){
           exponent+=next.nextElementSibling.textContent.trim();
           taken.push(next.nextElementSibling);
         }
