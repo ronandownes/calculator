@@ -1,7 +1,7 @@
-import {qrImage} from "./qr.mjs?v=2";
-import {escape as esc} from "./editor.mjs?v=2";
-import {decimal} from "./math.mjs?v=2";
-import {axes} from "./apps.mjs?v=2";
+import {qrImage} from "./qr.mjs?v=3";
+import {escape as esc} from "./editor.mjs?v=3";
+import {decimal} from "./math.mjs?v=3";
+import {axes} from "./apps.mjs?v=3";
 
 export const math=h=>'<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mstyle displaystyle="true">'+h+'</mstyle></math>';
 const apps=["Calculate","Statistics","Table","Math Box"];
@@ -26,6 +26,7 @@ function menu(d){
     return btn('<span>'+esc(prefix+check+name)+'</span>'+(kind==="more"&&d.cw?"<span>▶</span>":""),d.cw&&m.index===i+m.start,'data-option="'+(i+m.start)+'"');
   }).join("");
   const bar=m.items.length<=cap?"":'<div class="wc-bar"><i style="height:'+100*cap/m.items.length+'%;top:'+100*m.start/m.items.length+'%"></i></div>';
+  if(m.heading)return grid(line(m.title)+items,4);
   if(m.question)return grid(line(m.title)+items,3);
   return grid(items,m.rows,m.cols,bar?"wc-scrolling":"")+bar;
 }
@@ -65,7 +66,16 @@ export function panel(d){
   if(d.menu)return menu(d);
   switch(d.view){
     case "home":return home(d);
-    case "stats":case "table":case "simulation":return spreadsheet(d);
+    case "stats":case "table":case "simulation":{
+      const content=spreadsheet(d);
+      if(d.view!=="simulation"||!d.relative)return content;
+      return '<div class="wc-frequency">'+content+'</div><div class="wc-trial-count">Attempts<br>'+d.box.attempts+'</div>';
+    }
+    case "attempt":{
+      const a=d.attempt;
+      return grid(line("Attempts")+btn(":"+(a.typing?mathEntry(d):a.value),!a.confirm,'data-attempt="edit"')+
+        line("1~250")+btn("▶ Confirm",a.confirm,'data-attempt="confirm"'));
+    }
     case "sheet":{
       const n=d.s.font?8:6;
       return grid(d.sheet.slice(d.sheetOffset,d.sheetOffset+n).map(([k,v])=>line(k+" =",Number.isFinite(v)&&Math.abs(v)<1e100?decimal(v,d.s):"—")).join(""),n,1,"wc-data-sheet");
@@ -76,7 +86,7 @@ export function panel(d){
       const active=box?d.boxAt:d.rangeAt;
       const fields=box?[[b.coin?"Coins":"Dice",b.count],["Attempts",b.attempts],["Same Result",b.seed?"#"+b.seed:"Off"],["Execute"]]:
         axes.map((a,i)=>[a,decimal(d.draft[i],d.s)]).concat(d.cw?[["Execute"]]:[]);
-      return grid((d.cw?"":line("Table Range"))+fields.map(([name,v],i)=>btn('<span>'+name+(v!==undefined?":":"")+'</span><span>'+(d.editing&&i===active?mathEntry(d):esc(v??""))+'</span>',i===active,'data-field="'+i+'"')).join(""));
+      return grid((d.cw?"":line("Table Range"))+fields.map(([name,v],i)=>btn('<span>'+(box&&i===3?"▶ ":"")+name+(v!==undefined?":":"")+'</span><span>'+(d.editing&&i===active?mathEntry(d):esc(v??""))+'</span>',i===active,'data-field="'+i+'"')).join(""));
     }
     case "contrast":return grid(line("Contrast")+line("◀  "+Array.from({length:11},(_,i)=>d.s.contrast+5===i?"█":"·").join("  ")+"  ▶")+line("[AC]  Close"),3);
     default:return "";

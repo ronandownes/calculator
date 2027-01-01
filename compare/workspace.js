@@ -46,11 +46,27 @@ function cloneInto(source,target){
  const clone=source.cloneNode(true);
  clone.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));
  clone.querySelectorAll("script,style,.template-insertion-caret").forEach(n=>n.remove());
- clone.querySelectorAll("button,input,select,textarea").forEach(n=>{n.tabIndex=-1;n.setAttribute("aria-disabled","true");n.disabled=true;});
+ // The projected control activates the same live button as the physical LCD.
+ const original=source.querySelectorAll("button.wc-choice");
+ clone.querySelectorAll("button.wc-choice").forEach((n,i)=>{
+   n.addEventListener("click",()=>{
+     const key=original[i];if(!key?.isConnected||key.disabled)return;
+     key.ownerDocument.defaultView.focus();key.click();
+   });
+ });
  target.replaceChildren(...clone.childNodes);
 }
 function fitText(item){
  if(!item.live.clientHeight||!item.live.clientWidth)return;
+ if(!item.menu.hidden){
+   for(const el of item.menu.querySelectorAll(".wc-choice,.wc-line,.wc-field,.wc-caption")){
+     el.style.removeProperty("font-size");
+     if(!el.clientWidth||!el.clientHeight)continue;
+     const factor=Math.min(el.clientWidth/Math.max(el.scrollWidth,1),el.clientHeight/Math.max(el.scrollHeight,1));
+     if(factor<.998)el.style.setProperty("font-size",Math.max(6,Math.floor(parseFloat(getComputedStyle(el).fontSize)*factor*.97))+"px","important");
+   }
+   return;
+ }
  const active=!item.roundLesson.hidden;
  const css=getComputedStyle(item.live);
  const height=item.live.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
@@ -215,7 +231,7 @@ function refresh(item){
  const hint=doc.getElementById("screen-hint")?.textContent?.trim().toLowerCase();
  const modeName=sci?(isMenu?"Menu":"Calculate"):({home:"Home",menu:"Menu",stats:"Statistics",table:"Table",box:"Math Box"})[hint]||(isMenu?"Menu":"Calculate");
  item.panel.querySelector(".wc-display-mode").textContent=modeName;
- item.menu.hidden=!isMenu;item.expression.hidden=isMenu;item.result.hidden=isMenu;
+ item.menu.hidden=!isMenu;item.indicators.hidden=isMenu;item.expression.hidden=isMenu;item.result.hidden=isMenu;
  if(isMenu){cloneInto(screen,item.menu);item.menu.querySelectorAll(".status,.expression,.result").forEach(n=>n.remove());item.menu.querySelectorAll(".wc-physical-lesson").forEach(n=>n.remove());}
  else{cloneInto(expr,item.expression);cloneInto(result,item.result);}
  showRounding(item);
@@ -236,6 +252,7 @@ function log(item,label){
 }
 function labelFor(item,b){
  if(item.kind==="scientific"){
+   if(b.id==="angle")return "MENU";
    if(b.id==="shift")return "SHIFT";
    if(b.id==="alpha")return "ALPHA";
    if(b.dataset.nav)return ({up:"↑",down:"↓",left:"←",right:"→"})[b.dataset.nav];
@@ -243,8 +260,9 @@ function labelFor(item,b){
    if(b.dataset.key==="=")return "=";
    return b.dataset.main||b.getAttribute("aria-label")||b.textContent.trim();
  }
+ if(b.classList.contains("wc-choice"))return b.getAttribute("aria-label")||b.textContent.trim();
  const cmd=b.dataset.cmd;
- const names={shift:"SHIFT",home:"HOME",settings:"SETTINGS",variables:"VARIABLE",function:"FUNCTION",catalog:"CATALOG",tools:"TOOLS",fraction:"□/□",sqrt:"√",square:"x²",power:"xʸ",del:"DEL",ac:"AC",exe:"EXE",format:"FORMAT",up:"↑",down:"↓",back:"←",right:"→"};
+ const names={shift:"SHIFT",home:"HOME",settings:"SETTINGS",variables:"VARIABLE",function:"FUNCTION",catalog:"CATALOG",tools:"TOOLS",fraction:"□/□",sqrt:"√",square:"x²",power:"xʸ",del:"DEL",ac:"AC",exe:"EXE",format:"FORMAT",up:"↑",down:"↓",back:"↶",left:"←",right:"→","page-up":"⇈","page-down":"⇊"};
  return names[cmd]||b.textContent.trim()||b.getAttribute("aria-label");
 }
 function attach(item){

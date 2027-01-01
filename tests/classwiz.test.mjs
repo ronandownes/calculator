@@ -107,7 +107,7 @@ test("CW math box and relative frequency",()=>{
   const d=cw("home down ok ok up ok down ok");assert.equal(d.outcomes.length,6);near(d.outcomes.reduce((a,r)=>a+r[2],0),1);
 });
 test("CW repeatable three-coin trials",()=>{
-  const d=cw("home down ok down ok ok down down ok 1 0 0 exe ok down ok ok ok");
+  const d=cw("home down ok down ok ok down down ok 1 0 0 exe ok ok down ok ok ok");
   assert.equal(d.outcomes.length,100);const copy=d.trials;d.simulate();assert.deepEqual(d.trials,copy);
 });
 test("numeric conventions",()=>{
@@ -180,4 +180,44 @@ test("EX presents 1 before the surd",()=>assert.match(ex("sqrt 2 right + 1 =").o
 test("EX clears linked calculate errors without feeding back",()=>{
   const d=ex("1 ÷ 0 ="),events=[];d.onOperation=k=>events.push(k);tap(d,"AC");assert.deepEqual(events,["ac"]);
   const other=cw("1 ÷ 0 exe");other.onOperation=k=>events.push(k);other.press("ac",true);assert.equal(events.length,1);assert.equal(other.error,null);
+});
+test("EX SHIFT arrows jump outside the current template",()=>{
+  const d=ex("4 + sqrt 1 frac 2 shift right + 3 shift right =");assert.equal(d.error,null);near(d.ans,4+Math.sqrt(3.5));
+  tap(d,"AC 2 + sqrt 9 shift left 4 =");near(d.ans,14);
+});
+test("EX equals extends the table by the step",()=>{
+  const d=ex("angle 3 alpha ) square = = = = = down down down down down =");
+  assert.equal(d.table[5],6);assert.equal(d.tableValue(5,1),36);assert.equal(d.vars.x,6);
+});
+test("EX oversized degrees result falls back to a number",()=>{
+  const d=ex("1 dms × 1 tenexp 9 =");assert.match(d.output,/1000000000/);
+});
+test("CW trial count needs both the expression and confirmation",()=>{
+  const d=cw("home down ok ok down ok 2 0 × 5 exe");assert.equal(d.view,"attempt");
+  assert.equal(d.attempt.value,100);assert.equal(d.box.attempts,5);
+  tap(d,"ok down ok down ok");assert.equal(d.box.attempts,100);assert.equal(d.trials.length,100);
+  assert.deepEqual(d.cell,[0,2]);tap(d,"down right");assert.deepEqual(d.cell,[1,2]);
+  tap(d,"ac");assert.equal(d.menu.title,"Result Type");
+});
+test("CW rejects 251 trials and allows correction",()=>{
+  const d=cw("home down ok down ok down ok 2 5 1 exe");assert.equal(d.error,"Range ERROR");
+  tap(d,"back del 0 exe ok");assert.equal(d.box.attempts,250);
+});
+test("CW variable commands depend on the input state",()=>{
+  const d=cw("2 + variables ok");
+  assert.deepEqual(d.menu.items.map(i=>i[0]),["Recall","Edit"]);
+  tap(d,"down ok 3 + 4 back back");assert.equal(d.vars.A,0);assert.deepEqual(d.ed.tokens(),["2","+"]);
+  tap(d,"variables ok down ok 3 + 4 exe back shift 4 exe");assert.equal(d.ans,9);
+  tap(d,"variables ok");assert.deepEqual(d.menu.items.map(i=>i[0]),["Store","Recall","Edit"]);
+});
+test("CW variable store uses selected relative frequency",()=>{
+  const d=cw("home down ok ok up ok down ok down variables ok");
+  assert.deepEqual(d.menu.items.map(i=>i[0]),["Store","Edit"]);tap(d,"ok");
+  assert.equal(d.vars.A,d.outcomes[1][2]);assert.equal(d.view,"simulation");
+});
+test("CW Back returns from Calculate to Home with an unfinished line",()=>{
+  const d=cw("2 + back");assert.equal(d.view,"home");tap(d,"ac");assert.equal(d.view,"home");
+});
+test("CW variables can store a selected grid cell",()=>{
+  const d=cw("home right ok ok 5 exe up variables ok ok");assert.equal(d.vars.A,5);
 });

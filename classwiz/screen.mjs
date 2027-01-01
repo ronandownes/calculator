@@ -1,6 +1,6 @@
-import {Device,letters} from "./device.mjs?v=2";
-import {math,panel} from "./lcd.mjs?v=2";
-import {textNode} from "./format.mjs?v=2";
+import {Device,letters} from "./device.mjs?v=3";
+import {math,panel} from "./lcd.mjs?v=3";
+import {textNode} from "./format.mjs?v=3";
 
 const $=id=>document.getElementById(id);
 const cw=!!document.querySelector(".device .lcd"),d=new Device(cw?"CW":"EX");
@@ -69,7 +69,7 @@ function fit(){cancelAnimationFrame(nextFit);nextFit=requestAnimationFrame(fitMe
 new ResizeObserver(fit).observe(screen);
 document.fonts.ready.then(fit);
 function draw(){
-  const plain=!d.qr&&!d.notice&&!d.prompt&&!d.menu&&!d.error&&["calc","define"].includes(d.view);
+  const plain=!d.qr&&!d.notice&&!d.prompt&&!d.menu&&!d.error&&["calc","define","variable"].includes(d.view);
   const oldFocus=document.activeElement?.closest(".wc-panel")===panelNode;
   screen.dataset.view=d.view;
   screen.classList.toggle("wc-list-mode",!plain);
@@ -96,7 +96,7 @@ function draw(){
     panelNode.remove();
     if(cw&&!display.querySelector(".expression"))display.innerHTML='<div class="expression"></div><div class="result"></div>';
     const expr=display.querySelector(".expression"),result=display.querySelector(".result");
-    const prefix=d.view==="define"?textNode(d.fn+"(x)="):"";
+    const prefix=d.view==="define"?textNode(d.fn+"(x)="):d.view==="variable"?textNode(d.varEdit.v+"="):"";
     const store=d.result?.store?textNode("→"+d.result.store):"";
     expr.innerHTML=math(prefix+d.ed.html(!d.result,false)+store);
     result.innerHTML=d.result?math(d.output):"";
@@ -120,7 +120,18 @@ document.addEventListener("click",ev=>{
       d.menu.index=+info.option;
       try{d.choose(+info.option)}catch(e){if(!/ERROR/.test(e.message))throw e;d.menus=[];d.error=e.message}
     }else if(info.home!=null){d.homeIndex=+info.home;d.homePress("exe")}
-    else if(info.cell){d.cell=info.cell.split("-").map(Number);d.editing=false;d.ed.reset()}
+    else if(info.cell){
+      d.cell=info.cell.split("-").map(Number);
+      if(d.view==="simulation"&&d.relative)d.cell[1]=2;
+      d.editing=false;d.ed.reset();
+    }
+    else if(info.attempt){
+      if(info.attempt==="edit")d.attempt.confirm=false;
+      else {
+        if(!d.attempt.confirm)d.press("ok");
+        if(d.attempt?.confirm&&!d.error)d.press("ok");
+      }
+    }
     else if(info.field!=null){
       const index=+info.field,prop=d.view==="box"?"boxAt":"rangeAt";
       const activate=index===d[prop]||d.view==="box"||index===3;d[prop]=index;

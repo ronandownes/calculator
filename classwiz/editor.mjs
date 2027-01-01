@@ -1,4 +1,4 @@
-import {syntax} from "./math.mjs?v=2";
+import {syntax} from "./math.mjs?v=3";
 
 export const escape=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 export const clone=x=>JSON.parse(JSON.stringify(x));
@@ -30,7 +30,11 @@ export class Editor {
   get parent(){const p=this.path.pop();const node=this.row[p[0]];this.path.push(p);return node}
   move(dir,jump=false){
     const row=this.row,fw=dir==="right";
-    if(jump){this.path=[];this.at=fw?this.root.length:0;return true}
+    if(jump){
+      if(this.path.length){const [i]=this.path.pop();this.at=i+Number(fw)}
+      else this.at=fw?this.root.length:0;
+      return true;
+    }
     if(dir==="up"||dir==="down"){
       for(let k=this.path.length-1;k>=0;k--){
         const [i,j]=this.path[k],n=this.path.slice(0,k).reduce((r,[a,b])=>r[a].slots[b],this.root)[i];

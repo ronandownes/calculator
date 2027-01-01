@@ -1,6 +1,6 @@
-import {QrCode,QrSegment} from "./vendor/qrcodegen.mjs?v=2";
-import {decimal} from "./math.mjs?v=2";
-import {label,escape} from "./editor.mjs?v=2";
+import {QrCode,QrSegment} from "./vendor/qrcodegen.mjs?v=3";
+import {decimal} from "./math.mjs?v=3";
+import {label,escape} from "./editor.mjs?v=3";
 
 // A phone can read the working directly, with no request to a remote service.
 // Only the current result or data table is included, never the history.

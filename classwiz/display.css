@@ -80,14 +80,30 @@ html body .calculator #keys button[data-key="cube"] .upper {color:#ff8585!import
 /* Preserve the face geometry and give the secondary labels more of the
    space between successive key rows. */
 html body .calculator .top .roundgroup .keylabel{font-size:13px!important;font-weight:800!important}
-html body .calculator #keys .spanrow button .upper:not(.wc-colon-legend){font-size:13px!important;font-weight:800!important;white-space:nowrap!important}
+html body .calculator #keys .spanrow button .upper:not(.wc-colon-legend){font-size:14px!important;font-weight:800!important;white-space:nowrap!important}
 html body .calculator #keys .spanrow button:is([data-key="sd"],[data-key="."]) .upper{font-size:11px!important}
 html body .calculator #keys .spanrow .alpha-legend{font-size:12px!important;font-weight:800!important}
 html body .menu-fit-viewport .device .cw-function-label,
-html body .menu-fit-viewport .device .cw-label{font-size:12px!important;font-weight:800!important}
-html body .menu-fit-viewport .device .keys button.key[data-shift-label]::before{font-size:13px!important;line-height:1!important;letter-spacing:-.02em!important}
+html body .menu-fit-viewport .device .cw-label{font-size:14px!important;font-weight:800!important}
+html body .menu-fit-viewport .device .keys button.key[data-shift-label]::before{font-size:14px!important;line-height:1!important;letter-spacing:-.02em!important}
 html body .wc-lcd .expression .wc-caret{font-size:.82em!important}
 html body .wc-lcd .wc-panel .wc-data-sheet .wc-line{padding:0 6%!important}
 html body .wc-lcd .wc-panel .wc-line{letter-spacing:.01em!important}
 .wc-panel .wc-qr{height:100%;display:flex;align-items:center;justify-content:center;gap:8%;font-size:14cqh;line-height:1.55}
 .wc-panel .wc-qr svg{display:block;width:100cqh;height:100cqh}
+.wc-panel .wc-frequency{width:63%;height:100%}
+.wc-panel .wc-trial-count{position:absolute;top:3%;right:1%;font-size:15cqh;text-align:right}
+
+html body .calculator #keys button[data-key="."] .upper{transform:translateX(-20%)!important}
+html body .wc-panel button.wc-choice:focus-visible{outline:2px solid #3475cd!important}
+@media (prefers-reduced-motion:reduce) {
+  html body .device .keys button::before,html body .calculator #keys button .upper{animation:none!important;transition:none!important}
+}
+/* Each projected view owns its menu. The title and angle indicator stay
+   outside the active rows even after moving or resizing the display. */
+.wc-live-lcd{position:relative!important;isolation:isolate}
+.wc-live-lcd .wc-live-menu{overflow:hidden!important}
+.wc-live-lcd .wc-live-menu .wc-choice:not(:disabled){pointer-events:auto!important}
+.wc-live-lcd .wc-live-indicators[hidden]{display:none!important}
+.wc-live-lcd math :is(mn,mtext){font-family:Arial,Helvetica,sans-serif!important;font-weight:600!important}
+.wc-live-lcd math mfrac{math-style:normal!important}

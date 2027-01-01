@@ -1,6 +1,6 @@
-import {compute,models,names,coeff,predict,one,two} from "./statistics.mjs?v=2";
-import {Editor,clone} from "./editor.mjs?v=2";
-import {checked,domain,decimal} from "./math.mjs?v=2";
+import {compute,models,names,coeff,predict,one,two} from "./statistics.mjs?v=3";
+import {Editor,clone} from "./editor.mjs?v=3";
+import {checked,domain,decimal} from "./math.mjs?v=3";
 
 const move=(i,key,n,d=4)=>Math.max(0,Math.min(n-1,i+({down:1,up:-1,"page-down":d,"page-up":-d}[key]||0)));
 const select=op=>op==="exe"||op==="ok";
@@ -100,6 +100,7 @@ export const apps={
     const count=Math.floor((b-a)/d+1e-10)+1;
     if(count>this.tableLimit())throw Error("Range ERROR");
     this.table=this.functions.f.length||(this.s.dual&&this.functions.g.length)?Array.from({length:count},(_,i)=>Number((a+i*d).toPrecision(14))):[];
+    if(!this.cw&&this.table.length)this.vars.x=this.table.at(-1);
     this.startGrid("table");
   },
   tableValue(i,k){
@@ -151,8 +152,10 @@ export const apps={
         (table?this.table:this.rows).splice(i,1);this.cell[0]=Math.max(0,Math.min(i,length-1));return true;
       }
       if(table&&j!==0&&!["tools","function","opt"].includes(op))return true;
-      if(table&&(op==="+"||op==="−")&&i>0&&this.table[i-1]!=null){
-        this.table[i]=checked(this.table[i-1]+(op==="+"?1:-1)*this.range[2]);this.cell[0]=Math.min(i+1,limit-1);return true;
+      if(table&&(op==="+"||op==="−"||!this.cw&&op==="exe")&&i>0&&this.table[i-1]!=null){
+        this.table[i]=checked(this.table[i-1]+(op==="−"?-1:1)*this.range[2]);
+        if(!this.cw)this.vars.x=this.table[i];
+        this.cell[0]=Math.min(i+1,limit-1);return true;
       }
     }
     if(select(op)){
@@ -162,7 +165,7 @@ export const apps={
         return true;
       }
       const x=this.value();
-      if(table)this.table[i]=x;
+      if(table){this.table[i]=x;if(!this.cw)this.vars.x=x}
       else {
         const k=this.columnKeys()[j];
         if(Math.abs(x)>=1e50||k==="w"&&(!Number.isInteger(x)||x<=0||x>=1e10))domain();
@@ -173,28 +176,43 @@ export const apps={
     return this.beginEditing(op);
   },
   boxMenu(){
-    this.box=null;
+    this.box=null;this.attempt=null;
     this.open(["Dice Roll","Coin Toss"].map((name,i)=>this.entry(name,()=>{
       this.box=this.boxState[i]??={coin:!!i,count:1,attempts:5,seed:0};this.boxAt=0;this.view="box";
     })),"Math Box",{cancel:()=>this.home()});
   },
+  attemptKey(op){
+    const a=this.attempt;
+    if(op==="ac"||op==="back"){
+      if(a.typing){this.ed.reset();a.typing=false}
+      else {this.attempt=null;this.view="box"}
+    }else if(op==="up"||op==="down"){
+      if(!a.typing)a.confirm=!a.confirm;
+    }else if(select(op)){
+      if(a.confirm){
+        this.box.attempts=a.value;this.attempt=null;this.ed.reset();this.view="box";this.boxAt=2;
+      }else{
+        const n=a.typing?this.value():a.value;
+        if(!Number.isInteger(n)||n<1||n>250)throw Error("Range ERROR");
+        a.value=n;a.confirm=true;a.typing=false;this.ed.reset();
+      }
+    }else if(!a.confirm&&!["function","catalog","variables","tools","format","page-up","page-down"].includes(op)){
+      if(!a.typing){this.ed.reset(["left","right","del"].includes(op)?[...String(a.value)]:[]);a.typing=true}
+      this.input(op);
+    }
+    return true;
+  },
   boxKey(op){
     if(!this.box){this.boxMenu();return true}
-    if(op==="back"||op==="ac"){
-      if(this.editing){this.editing=false;this.ed.reset()}else this.boxMenu();return true;
-    }
+    if(op==="back"||op==="ac"){this.boxMenu();return true}
     if(op==="up"||op==="down"){this.boxAt=(this.boxAt+(op==="up"?3:1))%4;return true}
-    if(this.editing){
-      if(select(op)){
-        const n=this.value();
-        if(!Number.isInteger(n)||n<1||n>250)throw Error("Range ERROR");
-        this.box.attempts=n;this.ed.reset();this.editing=false;this.boxAt=2;
-      }else if(op==="del"||/^\d$/.test(op))this.input(op);
+    if(this.boxAt===1&&(select(op)||op==="right"||/^\d$/.test(op))){
+      this.view="attempt";this.ed.reset();
+      this.attempt={value:this.box.attempts,typing:false,confirm:false};
+      if(/^\d$/.test(op))this.attemptKey(op);
       return true;
     }
-    if(this.boxAt===1&&/^\d$/.test(op)){this.editing=true;this.ed.reset();this.input(op);return true}
     if(select(op)||op==="right"){
-      if(this.boxAt===1){this.editing=true;this.ed.reset();return true}
       if(this.boxAt===3){this.simulate();this.simMenu();return true}
       const count=this.boxAt===0,key=count?"count":"seed";
       const arr=count?["1","2","3"]:["Off","#1","#2","#3"];
@@ -212,11 +230,11 @@ export const apps={
     const {coin,count}=this.box;
     const relative=coin||count!==2?this.entry("Relative Freq",()=>this.simResults("sum")):
       sub("Relative Freq",()=>this.open([this.entry("Sum",()=>this.simResults("sum")),this.entry("Difference",()=>this.simResults("diff"))]));
-    this.open([this.entry("List",()=>this.simResults("list")),relative],"Results");
+    this.open([this.entry("List",()=>this.simResults("list")),relative],"Result Type",{heading:true,cancel:()=>{this.view="box"}});
   },
   simResults(type){
     const {coin,count,attempts}=this.box;
-    this.startGrid("simulation");
+    this.startGrid("simulation");this.relative=type!=="list";if(this.relative)this.cell[1]=2;
     const sum=row=>row.reduce((a,b)=>a+b,0),diff=row=>Math.abs(row[0]-row[1]);
     if(type==="list"){
       this.headings=[..."ABC".slice(0,count),...coin?["Heads"]:count===2?["Sum","Diff"]:count===3?["Sum"]:[]];
@@ -244,11 +262,11 @@ export const apps={
     }
     if(this.view==="range")return this.rangeKey(op);
     if(this.view==="box")return this.boxKey(op);
+    if(this.view==="attempt")return this.attemptKey(op);
     if(this.view==="simulation"){
-      if(op==="back"){this.view="box";this.simMenu()}
-      else if(op==="ac")this.view="box";
-      else if(select(op))this.simMenu();
-      else if(op==="left"||op==="right")this.cell[1]=move(this.cell[1],op==="left"?"up":"down",this.headings.length);
+      if(op==="back"||op==="ac"){this.view="box";this.simMenu()}
+      else if(op==="variables"&&this.relative)return false;
+      else if(op==="left"||op==="right"){if(!this.relative)this.cell[1]=move(this.cell[1],op==="left"?"up":"down",this.headings.length)}
       else this.cell[0]=move(this.cell[0],op,this.outcomes.length);
       return true;
     }

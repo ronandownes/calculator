@@ -71,6 +71,19 @@
    const usable=Math.max(8,room-(message?.offsetHeight||0)-4);
    const both=hasResult&&hasExpr;
    const inputStack=!!expr.querySelector("mfrac"),outputStack=!!result?.querySelector("mfrac");
+   if(!sci&&result)result.style.removeProperty("margin-top");
+   // A narrow fraction on the left and its answer on the right can use
+   // some of the same vertical space. Check the actual ink bounds first.
+   if(both&&inputStack&&outputStack){
+     fit(expr,width,Math.floor(usable*.60),sci?58:56);
+     fit(result,width,Math.floor(usable*.64),sci?70:67);
+     const left=expr.querySelector("math")?.getBoundingClientRect();
+     const right=result.querySelector("math")?.getBoundingClientRect();
+     if(left&&right&&left.width&&right.width&&left.right+screen.getBoundingClientRect().width*.08<right.left){
+       if(!sci)result.style.setProperty("margin-top",Math.floor(usable-expr.offsetHeight-result.offsetHeight)+"px","important");
+       display.scrollTop=display.scrollLeft=0;return;
+     }
+   }
    const share=inputStack===outputStack ? .47 : inputStack ? .61 : .36;
    const inputRoom=both?Math.floor(usable*share):usable;
    fit(expr,width,inputRoom,sci?58:56);

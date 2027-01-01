@@ -1,9 +1,9 @@
-import {payload,split} from "./qr.mjs?v=2";
-import {Editor,clone} from "./editor.mjs?v=2";
-import {evaluate,domain,syntax,checked} from "./math.mjs?v=2";
-import {formatted,rational} from "./format.mjs?v=2";
-import {menus} from "./menus.mjs?v=2";
-import {apps} from "./apps.mjs?v=2";
+import {payload,split} from "./qr.mjs?v=3";
+import {Editor,clone} from "./editor.mjs?v=3";
+import {evaluate,domain,syntax,checked} from "./math.mjs?v=3";
+import {formatted,rational} from "./format.mjs?v=3";
+import {menus} from "./menus.mjs?v=3";
+import {apps} from "./apps.mjs?v=3";
 
 export const defaults=()=>({angle:"deg",io:0,form:"norm",fix:3,sci:0,norm:1,mixed:false,comma:false,groups:false,
   frequency:false,dual:true,font:0,contrast:0,timeout:10,qr:11});
@@ -29,7 +29,7 @@ export class Device {
   clearVars(){for(const v of variableNames)this.vars[v]=0}
   clear(){
     this.ed.reset();this.menus=[];this.result=null;this.error=null;this.notice=null;this.prompt=null;
-    this.shift=this.alpha=false;this.replay=null;this.undo=null;this.pending=[];this.editing=false;this.qr=null;this.engineering=false;
+    this.varEdit=null;this.shift=this.alpha=false;this.replay=null;this.undo=null;this.pending=[];this.editing=false;this.qr=null;this.engineering=false;
   }
   get menu(){return this.menus.at(-1)}
   get output(){return this.result?formatted(this.result,this.s):""}
@@ -92,6 +92,7 @@ export class Device {
         if((this.cw?["ac","back","ok","exe"]:["left","right","AC"]).includes(key)){
           this.error=null;
           if(key==="AC"||key==="ac"){
+            if(this.view==="attempt")this.attempt.typing=false;
             if(!normalized&&this.mode==="calculate"&&this.view==="calc")this.onOperation?.("ac");
             this.ed.reset();this.result=null;this.editing=false;this.pending=[];
           }
@@ -129,7 +130,12 @@ export class Device {
         return this.menuPress(op,key);
       }
       if(this.view==="home")return this.homePress(op);
-      if(["stats","table","range","sheet","box","contrast","simulation"].includes(this.view)&&this.appPress(op))return;
+      if(this.view==="variable"){
+        if(op==="exe"||op==="ok"||op==="back")return this.finishVariable(op!=="back");
+        if(op==="ac"){this.ed.reset();return}
+        if(["variables","tools","function","format"].includes(op))return;
+      }
+      if(["stats","table","range","sheet","box","attempt","contrast","simulation"].includes(this.view)&&this.appPress(op))return;
       if(op==="back"){this.back();return}
       if(op==="opt")return this.options();
       if(op==="catalog")return this.catalog();
@@ -153,6 +159,24 @@ export class Device {
       if(!/ERROR|Range|Time Out/.test(e.message))throw e;
       this.error=e.message;this.menus=[];this.shift=this.alpha=false;
     }
+  }
+  variableSource(){
+    if(this.view==="simulation")return this.outcomes[this.cell[0]]?.[2];
+    if(!this.editing&&this.view==="stats")return this.rows[this.cell[0]]?.[this.columnKeys()[this.cell[1]]];
+    if(!this.editing&&this.view==="table")return this.tableValue(...this.cell);
+    return this.result?.value;
+  }
+  editVariable(v){
+    const {view,ed,result,editing,undo,pending}=this;
+    this.varEdit={v,saved:{view,ed,result,editing,undo,pending}};
+    this.view="variable";this.ed=new Editor();this.result=null;
+    this.editing=false;this.pending=[];this.undo=null;
+  }
+  finishVariable(commit){
+    const {v,saved}=this.varEdit;
+    if(commit&&!this.ed.empty)this.vars[v]=this.value();
+    Object.assign(this,saved);this.varEdit=null;
+    this.variables(false,"ABCDEFxyz".indexOf(v));
   }
   store(v){
     const n=this.result?.value??this.value();
@@ -178,7 +202,7 @@ export class Device {
       if(dir==="up"||dir==="down"){
         if(!this.ed.move(dir)&&this.view==="calc")this.historyMove(dir);
       }else if(dir==="left"||dir==="right"){
-        if(this.result){this.result=null;this.pending=[];this.ed.move(dir==="left"?"right":"left",true)}
+        if(this.result){this.result=null;this.pending=[];this.ed.path=[];this.ed.move(dir==="left"?"right":"left",true)}
         else this.ed.move(dir,op!==dir);
       }
       return;
@@ -227,7 +251,7 @@ export class Device {
     if(stop!==-1){this.pending=tokens.splice(stop+1);tokens.pop();if(!this.pending.length)syntax()}
     const r=evaluate(tokens,this.context());
     if(r.pair)[this.vars.x,this.vars.y]=r.pair;
-    r.format=approx||this.s.io%2?"decimal":r.dms?"dms":"standard";
+    r.format=approx||this.s.io%2?"decimal":r.dms&&Math.abs(r.value)<1e8?"dms":"standard";
     r.linearFraction=tokens.includes("⌟")&&!tokens.includes(".");r.symbolic=!tokens.includes("Ran#");
     this.result=r;this.ans=r.value;this.replay=null;
     this.history.push({row:clone(this.ed.root),result:clone(r)});
@@ -248,7 +272,7 @@ export class Device {
     const n=this.cw?4:3;
     if(!this.cw&&["1","2","3"].includes(op)){this.homeIndex=Number(op)-1;op="exe"}
     if(["exe","ok"].includes(op))return this.go(["calculate","statistics","table","box"][this.homeIndex]);
-    if(["back","ac"].includes(op))return this.go(this.mode,true);
+    if(["back","ac"].includes(op))return this.cw?undefined:this.go(this.mode,true);
     if(op==="left"||op==="right")this.homeIndex=(this.homeIndex+(op==="right"?1:n-1))%n;
     if(this.cw&&(op==="up"||op==="down"))this.homeIndex=this.homeIndex===3?0:3;
   }
@@ -270,7 +294,6 @@ export class Device {
       this.ed.reset();this.view=this.mode==="table"?"table":"calc";return;
     }
     if(this.view==="calc"&&this.mode==="statistics"){this.view="stats";this.ed.reset();this.result=null;return}
-    if(this.view==="calc"&&!this.ed.empty){this.clear();return}
     this.home();
   }
 }

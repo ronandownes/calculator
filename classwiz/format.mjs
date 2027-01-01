@@ -1,5 +1,5 @@
-import {ratio,decimal,sup,primeFactors,sexagesimal} from "./math.mjs?v=2";
-import {escape} from "./editor.mjs?v=2";
+import {ratio,decimal,sup,primeFactors,sexagesimal} from "./math.mjs?v=3";
+import {escape} from "./editor.mjs?v=3";
 export const textNode=s=>"<mtext>"+escape(s)+"</mtext>";
 const row=s=>"<mrow>"+s+"</mrow>";
 function fraction(top,q) {

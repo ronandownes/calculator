@@ -1,6 +1,6 @@
-import {rational} from "./format.mjs?v=2";
-import {one,two,coeff} from "./statistics.mjs?v=2";
-import {label} from "./editor.mjs?v=2";
+import {rational} from "./format.mjs?v=3";
+import {one,two,coeff} from "./statistics.mjs?v=3";
+import {label} from "./editor.mjs?v=3";
 const hyper=["sinh(","cosh(","tanh(","asinh(","acosh(","atanh("];
 const trig=["sin(","cos(","tan(","asin(","acos(","atan("];
 const symbols={"%":"%","!":"Factorial(!)",P:"Permutation(P)","Cₙ":"Combination(C)","Ran#":"Random Number","ranInt(":"Random Integer",
@@ -53,12 +53,20 @@ export const menus={
     if(i<m.start)m.start=Math.floor(i/m.cols)*m.cols;
     if(i>=m.start+size)m.start=(Math.floor(i/m.cols)-m.rows+1)*m.cols;
   },
-  variables(recall=false){
+  variables(recall=false,index=0){
     const keys=this.cw?"ABCDEFxyz":"ABCDEFMxy";
     this.open([...keys].map(v=>[v,()=>{
       if(recall){this.menus=[];this.input(v);return}
-      this.open([this.entry("Store",()=>this.store(v)),this.entry("Recall",()=>this.input(v))],v);
-    }]),"Variable",{cols:2,rows:5,recall:true});
+      const source=this.variableSource(),actions=[];
+      if(Number.isFinite(source))actions.push(this.entry("Store",()=>{
+        this.vars[v]=source;
+        if(this.view==="calc")this.store(v);
+      }));
+      if(this.view!=="simulation"&&!(this.view==="table"&&this.cell[1]!==0))
+        actions.push(this.entry("Recall",()=>this.input(v)));
+      actions.push(this.entry("Edit",()=>this.editVariable(v)));
+      this.open(actions,v);
+    }]),"Variable",{cols:2,rows:5,recall:true,index,start:0});
   },
   functionMenu(){
     this.open([this.entry("f(x)",()=>this.insertFunction("f")),this.entry("g(x)",()=>this.insertFunction("g")),
@@ -110,7 +118,7 @@ export const menus={
   },
   setting(key,value){
     if(this.s[key]!==value){
-      if(key==="io"){this.clear();this.history=[];this.functions={f:[],g:[]};this.table=[]}
+      if(key==="io"){if(this.view==="variable")this.view=this.varEdit.saved.view;this.clear();this.history=[];this.functions={f:[],g:[]};this.table=[]}
       if(key==="frequency"){this.rows=[];this.cell=[0,0]}
       if(key==="dual"){this.cell=[0,0];this.table=[]}
       this.s[key]=value;

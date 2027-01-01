@@ -1,4 +1,4 @@
-import {radical,combine} from "./radicals.mjs?v=2";
+import {radical,combine} from "./radicals.mjs?v=3";
 // The keypad supplies tokens, never JavaScript. Keep the calculator's priorities
 // separate from JavaScript's (notably unary minus and implied multiplication).
 export const syntax = () => { throw Error("Syntax ERROR") };
