@@ -1,9 +1,9 @@
-import {payload,split} from "./qr.mjs?v=3";
-import {Editor,clone} from "./editor.mjs?v=3";
-import {evaluate,domain,syntax,checked} from "./math.mjs?v=3";
-import {formatted,rational} from "./format.mjs?v=3";
-import {menus} from "./menus.mjs?v=3";
-import {apps} from "./apps.mjs?v=3";
+import {payload,split} from "./qr.mjs?v=4";
+import {Editor,clone} from "./editor.mjs?v=4";
+import {evaluate,domain,syntax,checked} from "./math.mjs?v=4";
+import {formatted,rational} from "./format.mjs?v=4";
+import {menus} from "./menus.mjs?v=4";
+import {apps} from "./apps.mjs?v=4";
 
 export const defaults=()=>({angle:"deg",io:0,form:"norm",fix:3,sci:0,norm:1,mixed:false,comma:false,groups:false,
   frequency:false,dual:true,font:0,contrast:0,timeout:10,qr:11});
@@ -15,6 +15,9 @@ const exShift={angle:"settings",menu:"settings",frac:"mixed",sqrt:"cbrt",square:
   inversepower:"!",sin:"asin(",cos:"acos(",tan:"atan(",sto:"recall",eng:"reng",")":",",sd:"toggleMixed",mplus:"mminus",
   9:"reset",DEL:"ins",AC:"off","×":"P","÷":"Cₙ","+":"Pol(","−":"Rec(",0:"rnd(",".":"Ran#",tenexp:"π",ans:"%","=":"approx"};
 export const letters={negate:"A",dms:"B",inversepower:"C",sin:"D",cos:"E",tan:"F",")":"x",sd:"y",mplus:"M",".":"ranInt(",cube:":"};
+// Local memory, user-defined functions and random draws differ between
+// devices. Never relay the remainder of such a calculation as bare digits.
+const localOnly=new Set(["x","y","z","A","B","C","D","E","F","M",":","f(","g(","Ran#","ranInt("]);
 const nav=["left","right","up","down","page-down","page-up"];
 const continues=new Set(["+","−","×","÷","power","²","³","⁻¹","!","%","P","Cₙ","°","ʳ","ᵍ","ŷ","x̂","x̂₁","x̂₂"]);
 const variableNames="ABCDEFxyzM";
@@ -29,7 +32,7 @@ export class Device {
   clearVars(){for(const v of variableNames)this.vars[v]=0}
   clear(){
     this.ed.reset();this.menus=[];this.result=null;this.error=null;this.notice=null;this.prompt=null;
-    this.varEdit=null;this.shift=this.alpha=false;this.replay=null;this.undo=null;this.pending=[];this.editing=false;this.qr=null;this.engineering=false;
+    this.localEntry=false;this.varEdit=null;this.shift=this.alpha=false;this.replay=null;this.undo=null;this.pending=[];this.editing=false;this.qr=null;this.engineering=false;
   }
   get menu(){return this.menus.at(-1)}
   get output(){return this.result?formatted(this.result,this.s):""}
@@ -45,7 +48,7 @@ export class Device {
   }
   save(){return {model:this.model,s:this.s,vars:this.vars,ans:this.ans}}
   context(extra={},depth=0){
-    return {settings:this.s,vars:{...this.vars,...extra},ans:this.ans,random:this.random,
+    return {settings:this.s,vars:{...this.vars,...extra},ans:this.ans,ansTerms:this.ansTerms,random:this.random,
       call:(f,x)=>this.call(f,x,depth+1),stat:k=>this.stat(k),predict:(op,n)=>this.predict(op,n)};
   }
   call(f,x,depth=0){
@@ -67,7 +70,7 @@ export class Device {
     if(key==="log")return this.cw?"logbase":"log(";
     return plain[key]??key;
   }
-  press(key,normalized=false){
+  press(key,normalized=false,remote=normalized){
     try{
       if(this.view==="off"&&key!=="on")return;
       if(key==="on"){
@@ -93,7 +96,7 @@ export class Device {
           this.error=null;
           if(key==="AC"||key==="ac"){
             if(this.view==="attempt")this.attempt.typing=false;
-            if(!normalized&&this.mode==="calculate"&&this.view==="calc")this.onOperation?.("ac");
+            if(!remote&&this.mode==="calculate"&&this.view==="calc")this.onOperation?.("ac");
             this.ed.reset();this.result=null;this.editing=false;this.pending=[];
           }
           else if(key==="right"&&this.ed.at>0)this.ed.move("right",true);
@@ -154,7 +157,7 @@ export class Device {
         this.vars.M=checked(this.vars.M+(op==="mplus"?1:-1)*this.ans);return;
       }
 
-      return this.input(op,normalized);
+      return this.input(op,remote);
     }catch(e){
       if(!/ERROR|Range|Time Out/.test(e.message))throw e;
       this.error=e.message;this.menus=[];this.shift=this.alpha=false;
@@ -180,14 +183,15 @@ export class Device {
   }
   store(v){
     const n=this.result?.value??this.value();
-    this.vars[v]=n;this.ans=n;
+    this.vars[v]=n;this.ans=n;this.ansTerms=null;this.localEntry=true;
     this.result={value:n,format:"standard",store:v};
   }
   input(op,remote=false){
     if(["stats","table","range"].includes(this.view)&&!this.editing){
       this.ed.reset();this.editing=true;
     }
-    const shared=this.calculating&&(!remote)&&!["x","y","z","A","B","C","D","E","F","M",":","f(","g("].includes(op);
+    if(this.calculating&&localOnly.has(op))this.localEntry=true;
+    const shared=this.calculating&&!remote&&(!this.localEntry||op==="ac");
     if(shared)this.onOperation?.(op);
     if(op==="ac"){
       if(this.view==="define"){if(this.ed.empty)this.back();else this.ed.reset();return}
@@ -253,8 +257,8 @@ export class Device {
     if(r.pair)[this.vars.x,this.vars.y]=r.pair;
     r.format=approx||this.s.io%2?"decimal":r.dms&&Math.abs(r.value)<1e8?"dms":"standard";
     r.linearFraction=tokens.includes("⌟")&&!tokens.includes(".");r.symbolic=!tokens.includes("Ran#");
-    this.result=r;this.ans=r.value;this.replay=null;
-    this.history.push({row:clone(this.ed.root),result:clone(r)});
+    this.result=r;this.ans=r.value;this.ansTerms=r.symbolic?r.terms:null;this.replay=null;
+    this.history.push({row:clone(this.ed.root),result:clone(r),local:this.localEntry});
     if(this.history.length>100)this.history.shift();
   }
   historyMove(dir){
@@ -263,7 +267,7 @@ export class Device {
     i+=dir==="up"?-1:1;
     if(i<0||i>this.history.length)return;
     const h=this.history[i];this.ed.reset(h?.row||[]);this.result=h?clone(h.result):null;
-    this.replay=i;this.pending=[];
+    this.localEntry=!!h?.local;this.replay=i;this.pending=[];
   }
   home(){
     this.menus=[];this.view="home";this.homeIndex=["calculate","statistics","table","box"].indexOf(this.mode);

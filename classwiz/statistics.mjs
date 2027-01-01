@@ -1,4 +1,4 @@
-import {domain,checked} from "./math.mjs?v=3";
+import {domain,checked} from "./math.mjs?v=4";
 
 export const models=["1-Variable","y=a+bx","y=a+bx+cx²","y=a+b·ln(x)","y=a·e^(bx)","y=a·bˣ","y=a·xᵇ","y=a+b/x"];
 export const names=["Linear","Quadratic","Logarithmic","e Exponential","ab Exponential","Power","Inverse"];

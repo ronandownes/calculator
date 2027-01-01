@@ -1,6 +1,6 @@
-import {Device,letters} from "./device.mjs?v=3";
-import {math,panel} from "./lcd.mjs?v=3";
-import {textNode} from "./format.mjs?v=3";
+import {Device,letters} from "./device.mjs?v=4";
+import {math,panel} from "./lcd.mjs?v=4";
+import {textNode} from "./format.mjs?v=4";
 
 const $=id=>document.getElementById(id);
 const cw=!!document.querySelector(".device .lcd"),d=new Device(cw?"CW":"EX");
@@ -72,6 +72,10 @@ function draw(){
   const plain=!d.qr&&!d.notice&&!d.prompt&&!d.menu&&!d.error&&["calc","define","variable"].includes(d.view);
   const oldFocus=document.activeElement?.closest(".wc-panel")===panelNode;
   screen.dataset.view=d.view;
+  const title={home:"Home",calc:d.mode==="statistics"?"Statistics Calc":"Calculate",stats:"Statistics",table:"Table",
+    define:"Define "+d.fn+"(x)",variable:"Edit variable",box:"Math Box",attempt:"Attempts",range:"Table Range",contrast:"Contrast",
+    simulation:d.relative?"Relative Freq":"List",off:"Off",sheet:"Statistics results"};
+  screen.dataset.title=d.qr?"QR Code":d.error||d.prompt?.title||(d.menu?d.menu.title||"Options":title[d.view]);
   screen.classList.toggle("wc-list-mode",!plain);
   screen.style.filter=d.s.contrast?"contrast("+(100+d.s.contrast*6)+"%)":"";
   if(!cw){
@@ -153,7 +157,7 @@ document.addEventListener("keydown",ev=>{
   const k=keyboard[ev.key]||(/^[0-9+().,]$/.test(ev.key)?ev.key:null);
   if(k){ev.preventDefault();press(k);return}
   const op={s:"sin(",c:"cos(",t:"tan(",p:"π",r:"sqrt",l:"ln(",a:"Ans",x:"x","!":"!","%":"%" }[ev.key];
-  if(op&&d.view==="calc"&&!d.menu){ev.preventDefault();press(op,true)}
+  if(op&&d.view==="calc"&&!d.menu){ev.preventDefault();d.press(op,true,false);draw()}
 });
 let tabbing=false;
 document.addEventListener("keydown",e=>{if(e.key==="Tab")tabbing=true},true);
@@ -166,7 +170,7 @@ window.wcEngine={
   setAngle(angle){if(["deg","rad","grad"].includes(angle)){d.s.angle=angle;draw()}},
   receive(op){
     if(op==="ac"&&d.error&&d.view==="calc"&&d.mode==="calculate"){press(cw?"ac":"AC",true);return true}
-    if(!d.calculating||d.shift||d.alpha)return false;
+    if(!d.calculating||d.shift||d.alpha||d.localEntry&&op!=="ac")return false;
     press(op,true);return true;
   }
 };

@@ -1,7 +1,7 @@
-import {qrImage} from "./qr.mjs?v=3";
-import {escape as esc} from "./editor.mjs?v=3";
-import {decimal} from "./math.mjs?v=3";
-import {axes} from "./apps.mjs?v=3";
+import {qrImage} from "./qr.mjs?v=4";
+import {escape as esc} from "./editor.mjs?v=4";
+import {decimal} from "./math.mjs?v=4";
+import {axes} from "./apps.mjs?v=4";
 
 export const math=h=>'<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mstyle displaystyle="true">'+h+'</mstyle></math>';
 const apps=["Calculate","Statistics","Table","Math Box"];

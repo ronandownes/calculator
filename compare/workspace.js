@@ -228,8 +228,7 @@ function refresh(item){
  const angle=mode?.textContent?.trim();item.indicators.textContent=[({D:"D · Degrees",R:"R · Radians",G:"G · Gradians"})[angle]||angle,shift?.textContent].filter(Boolean).join("   ");
  const screen=sci?doc.querySelector(".screen"):doc.querySelector("#display");
  const isMenu=sci?!!screen?.classList.contains("lcd-menu-mode"):!expr;
- const hint=doc.getElementById("screen-hint")?.textContent?.trim().toLowerCase();
- const modeName=sci?(isMenu?"Menu":"Calculate"):({home:"Home",menu:"Menu",stats:"Statistics",table:"Table",box:"Math Box"})[hint]||(isMenu?"Menu":"Calculate");
+ const modeName=doc.querySelector(".wc-lcd")?.dataset.title||(isMenu?"Menu":"Calculate");
  item.panel.querySelector(".wc-display-mode").textContent=modeName;
  item.menu.hidden=!isMenu;item.indicators.hidden=isMenu;item.expression.hidden=isMenu;item.result.hidden=isMenu;
  if(isMenu){cloneInto(screen,item.menu);item.menu.querySelectorAll(".status,.expression,.result").forEach(n=>n.remove());item.menu.querySelectorAll(".wc-physical-lesson").forEach(n=>n.remove());}
@@ -241,7 +240,10 @@ function log(item,label){
  if(!label)return;
  if(["AC","Clear"].includes(label)){item.chips.replaceChildren();return;}
  const chip=document.createElement("span");chip.className="wc-key-chip";
- if(label==="√"){
+ if(label==="□/□"){
+   chip.setAttribute("aria-label","Fraction");chip.title="Fraction";
+   chip.innerHTML='<svg aria-hidden="true" viewBox="0 0 42 54" style="display:block;width:.84em;height:1.04em" fill="none" stroke="currentColor" stroke-width="3"><rect x="11" y="3" width="20" height="16"/><path d="M1 27H41"/><rect x="11" y="35" width="20" height="16"/></svg>';
+ }else if(label==="√"){
    chip.setAttribute("aria-label","Square root");chip.title="Square root";
    chip.innerHTML='<svg aria-hidden="true" viewBox="0 0 96 64" style="display:block;width:1.55em;height:1em;overflow:visible" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="miter" stroke-linecap="square"><path d="M4 34 L15 30 L27 58 L40 7 H91"/><rect x="49" y="18" width="28" height="27" stroke-width="1.5" stroke-dasharray="3 3"/></svg>';
  }else chip.textContent=label;
@@ -256,13 +258,14 @@ function labelFor(item,b){
    if(b.id==="shift")return "SHIFT";
    if(b.id==="alpha")return "ALPHA";
    if(b.dataset.nav)return ({up:"↑",down:"↓",left:"←",right:"→"})[b.dataset.nav];
+   if(b.dataset.key==="frac")return "□/□";
    if(b.dataset.key==="sqrt")return "√";
    if(b.dataset.key==="=")return "=";
    return b.dataset.main||b.getAttribute("aria-label")||b.textContent.trim();
  }
  if(b.classList.contains("wc-choice"))return b.getAttribute("aria-label")||b.textContent.trim();
  const cmd=b.dataset.cmd;
- const names={shift:"SHIFT",home:"HOME",settings:"SETTINGS",variables:"VARIABLE",function:"FUNCTION",catalog:"CATALOG",tools:"TOOLS",fraction:"□/□",sqrt:"√",square:"x²",power:"xʸ",del:"DEL",ac:"AC",exe:"EXE",format:"FORMAT",up:"↑",down:"↓",back:"↶",left:"←",right:"→","page-up":"⇈","page-down":"⇊"};
+ const names={log:"logₐ□",exp10:"×10ˣ",ans:"Ans",shift:"SHIFT",home:"HOME",settings:"SETTINGS",variables:"VARIABLE",function:"FUNCTION",catalog:"CATALOG",tools:"TOOLS",fraction:"□/□",sqrt:"√",square:"x²",power:"xʸ",del:"DEL",ac:"AC",exe:"EXE",format:"FORMAT",up:"↑",down:"↓",back:"↶",left:"←",right:"→","page-up":"⇈","page-down":"⇊"};
  return names[cmd]||b.textContent.trim()||b.getAttribute("aria-label");
 }
 function attach(item){

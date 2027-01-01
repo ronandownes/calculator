@@ -1,4 +1,4 @@
-import {radical,combine} from "./radicals.mjs?v=3";
+import {radical,combine} from "./radicals.mjs?v=4";
 // The keypad supplies tokens, never JavaScript. Keep the calculator's priorities
 // separate from JavaScript's (notably unary minus and implied multiplication).
 export const syntax = () => { throw Error("Syntax ERROR") };
@@ -122,7 +122,7 @@ const digit=t=>typeof t==="string"&&/^[0-9.]$/.test(t);
 const variable=t=>typeof t==="string"&&/^[A-FMxyz]$/.test(t);
 export function evaluate(tokens,ctx) {
   let pos=0,last=null;
-  const track=tokens.some(t=>["sqrt(","sin(","cos(","tan("].includes(t));
+  const track=Boolean(ctx.ansTerms&&tokens.includes("Ans"))||tokens.some(t=>["sqrt(","sin(","cos(","tan("].includes(t));
   function atom(x,root=false){
     const r=ratio(root?x*x:x,10000);
     return r&&radical(r,root,Math.sign(x));
@@ -143,7 +143,7 @@ export function evaluate(tokens,ctx) {
       if(track)last=combine(atom(-1),"×",last);
       return -v;
     }
-    if (tok==="Ans") return ctx.ans;
+    if (tok==="Ans"){last=ctx.ansTerms;return ctx.ans}
     if (tok==="π") return Math.PI;
     if (tok==="e") return Math.E;
     if (tok==="Ran#") return Math.floor(ctx.random()*1000)/1000;

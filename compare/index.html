@@ -93,7 +93,7 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
 .wc-focus-buttons{display:flex;gap:3px;flex-wrap:wrap}.wc-focus-buttons button{font:600 12px Arial;padding:5px 8px;border:1px solid #b7c1ca;border-radius:4px;background:white;color:#30465b;cursor:pointer}.wc-focus-buttons button[aria-pressed="true"]{background:#30465b;color:white}#focusBoth[hidden]{display:none!important}
 </style><link rel="stylesheet" href="workspace.css?v=3">
 <link rel="stylesheet" href="normal-pane.css?v=1">
-<script defer src="../resource-menu.js?v=20261130-2"></script><link rel="stylesheet" href="../classwiz/display.css?v=3"></head>
+<script defer src="../resource-menu.js?v=20261130-2"></script><link rel="stylesheet" href="../classwiz/display.css?v=4"></head>
 <body>
 <header class="minimized">
  <div class="top">
@@ -123,11 +123,11 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
 <main class="panels mode-both" id="panels" aria-label="Calculator comparison">
  <section class="pane" id="scientific-pane">
   <div class="pane-head"><h2>Scientific calculator</h2><button class="focus-view" type="button" data-focus-view="scientific" aria-label="Show only scientific calculator" title="Focus scientific calculator">⛶</button></div>
-  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=33&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=34&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
  <section class="pane" id="menu-pane">
   <div class="pane-head"><h2>Menu-driven calculator</h2><button class="focus-view" type="button" data-focus-view="menu" aria-label="Show only menu-driven calculator" title="Focus menu-driven calculator">⛶</button></div>
-  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=33&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=34&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
  <aside id="normal-pane" aria-label="Standard normal probabilities" hidden></aside>
 </main>
@@ -455,6 +455,6 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
  chooseView(["both","scientific","menu"].includes(location.hash.slice(1))?location.hash.slice(1):"both");
 })();
 </script>
-<script src="workspace.js?v=17"></script>
+<script src="workspace.js?v=18"></script>
 <script type="module" src="normal-pane.js?v=1"></script>
 </body></html>

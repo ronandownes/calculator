@@ -1,6 +1,6 @@
-import {rational} from "./format.mjs?v=3";
-import {one,two,coeff} from "./statistics.mjs?v=3";
-import {label} from "./editor.mjs?v=3";
+import {rational} from "./format.mjs?v=4";
+import {one,two,coeff} from "./statistics.mjs?v=4";
+import {label} from "./editor.mjs?v=4";
 const hyper=["sinh(","cosh(","tanh(","asinh(","acosh(","atanh("];
 const trig=["sin(","cos(","tan(","asin(","acos(","atan("];
 const symbols={"%":"%","!":"Factorial(!)",P:"Permutation(P)","Cₙ":"Combination(C)","Ran#":"Random Number","ranInt(":"Random Integer",
@@ -169,7 +169,7 @@ export const menus={
     const names=this.cw?["Settings & Data","Variable Memory","Initialize All"]:["Setup Data","Memory","Initialize All"];
     this.open(names.map((name,i)=>this.entry(name,()=>{
       const confirm=()=>{
-        if(i!==0){this.clearVars();if(i===2)this.ans=0}
+        if(i!==0){this.clearVars();if(i===2){this.ans=0;this.ansTerms=null}}
         if(i!==1){
           const {contrast,timeout}=this.s;const d=new this.constructor(this.model,this.random);
           Object.assign(this,{s:{...d.s,contrast,timeout},rows:[],table:[],range:d.range,history:[],functions:d.functions,boxState:{}});

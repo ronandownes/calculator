@@ -221,3 +221,14 @@ test("CW Back returns from Calculate to Home with an unfinished line",()=>{
 test("CW variables can store a selected grid cell",()=>{
   const d=cw("home right ok ok 5 exe up variables ok ok");assert.equal(d.vars.A,5);
 });
+for(const [model,run,exe] of [["EX",ex,"="],["CW",cw,"exe"]]){
+  test(model+" keeps exact roots through an Ans calculation",()=>{
+    const d=run("sqrt 2 right + sqrt 3 "+exe+" × 2 "+exe);
+    assert.match(d.output,/>2<.*msqrt.*>3<.*\+2.*msqrt.*>2</);
+  });
+  test(model+" does not relay part of a variable calculation",()=>{
+    const d=run(),events=[];d.onOperation=k=>events.push(k);
+    tap(d,(model==="EX"?"alpha negate":"shift 4")+" + 2 "+exe);assert.deepEqual(events,[]);
+    tap(d,(model==="EX"?"AC":"ac")+" 3 + 4 "+exe);assert.deepEqual(events,["ac","3","+","4","exe"]);
+  });
+}

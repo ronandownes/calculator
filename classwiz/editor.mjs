@@ -1,4 +1,4 @@
-import {syntax} from "./math.mjs?v=3";
+import {syntax} from "./math.mjs?v=4";
 
 export const escape=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 export const clone=x=>JSON.parse(JSON.stringify(x));
