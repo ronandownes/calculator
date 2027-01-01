@@ -1,6 +1,6 @@
-import {compute,models,names,coeff,predict,one,two} from "./statistics.mjs";
-import {Editor,clone} from "./editor.mjs";
-import {checked,domain,decimal} from "./math.mjs";
+import {compute,models,names,coeff,predict,one,two} from "./statistics.mjs?v=2";
+import {Editor,clone} from "./editor.mjs?v=2";
+import {checked,domain,decimal} from "./math.mjs?v=2";
 
 const move=(i,key,n,d=4)=>Math.max(0,Math.min(n-1,i+({down:1,up:-1,"page-down":d,"page-up":-d}[key]||0)));
 const select=op=>op==="exe"||op==="ok";

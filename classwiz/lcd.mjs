@@ -1,6 +1,7 @@
-import {escape as esc} from "./editor.mjs";
-import {decimal} from "./math.mjs";
-import {axes} from "./apps.mjs";
+import {qrImage} from "./qr.mjs?v=2";
+import {escape as esc} from "./editor.mjs?v=2";
+import {decimal} from "./math.mjs?v=2";
+import {axes} from "./apps.mjs?v=2";
 
 export const math=h=>'<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mstyle displaystyle="true">'+h+'</mstyle></math>';
 const apps=["Calculate","Statistics","Table","Math Box"];
@@ -55,6 +56,7 @@ function spreadsheet(d){
   return grid(cells,count+1,heads.length,"wc-data")+'<div class="wc-field">'+bottom+'</div>';
 }
 export function panel(d){
+  if(d.qr)return qrImage(d.qr);
   if(d.view==="off")return "";
   if(d.error&&d.cw)return grid(line(d.error)+line("⚠")+btn("Back",true,'data-dismiss="true"'),3);
   if(d.error)return grid(line(d.error)+"<span></span>"+line("[AC]     Cancel")+line(d.cw?"[◀][▶]  Go to Error":"[◀][▶]  Goto"));

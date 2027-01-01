@@ -1,6 +1,6 @@
-import {Device,letters} from "./device.mjs";
-import {math,panel} from "./lcd.mjs";
-import {textNode} from "./format.mjs";
+import {Device,letters} from "./device.mjs?v=2";
+import {math,panel} from "./lcd.mjs?v=2";
+import {textNode} from "./format.mjs?v=2";
 
 const $=id=>document.getElementById(id);
 const cw=!!document.querySelector(".device .lcd"),d=new Device(cw?"CW":"EX");
@@ -26,6 +26,28 @@ if(!cw){
     b.dataset.alt=alt;b.dataset.altkey=action;b.querySelector(".upper").textContent=alt;
   }
 }
+// Name the physical key first, then its modifiers. Symbols on the printed
+// face (particularly the fraction and square-root templates) are often SVGs.
+const spoken={frac:"Fraction",fraction:"Fraction",sqrt:"Square root",square:"Square",cube:"Cube",power:"Power","^":"Power",
+  inversepower:"Reciprocal",negate:"Negative sign",dms:"Degrees, minutes, seconds",sd:"Switch exact and decimal",
+  sto:"Store",eng:"Engineering notation",mplus:"Add to memory",tenexp:"Times ten to the power",exp10:"Times ten to the power",
+  ans:"Previous answer",exe:"Execute","=":"Equals",opt:"Options",logbase:"Logarithm with a base",log:cw?"Logarithm with a base":"Logarithm base ten",
+  ln:"Natural logarithm",abs:"Absolute value","×":"Multiply","÷":"Divide","+":"Add","−":"Subtract",DEL:"Delete",del:"Delete",
+  ac:"All clear",AC:"All clear",sin:"Sine",cos:"Cosine",tan:"Tangent","(":"Open bracket",")":"Close bracket",".":"Decimal point"};
+const secondary={"▣":"Mixed fraction","∛":"Cube root","∛□":"Cube root","ⁿ√□":"Nth root","x⁻¹":"Reciprocal","x!":"Factorial",
+  "sin⁻¹":"Inverse sine","cos⁻¹":"Inverse cosine","tan⁻¹":"Inverse tangent","π":"Pi","%":"Percent","≈":"Decimal answer",
+  "a b/c ⇔ d/c":"Switch mixed and improper fractions","FACT":"Prime factors",nPr:"Permutation",nCr:"Combination",
+  Pol:"Rectangular to polar",Rec:"Polar to rectangular","°′″":"Degrees, minutes, seconds",INS:"Insert","(−)":"Negative sign"};
+for(const b of document.querySelectorAll(cw?".device button[data-cmd]":"#keys button[data-key]")){
+  const k=cw?b.dataset.cmd:b.dataset.key;
+  const name=spoken[k]||b.getAttribute("aria-label")||k;
+  const alt=cw?b.dataset.shiftLabel:b.dataset.altkey&&b.dataset.altkey!==k?b.dataset.alt:null;
+  const letter=!cw&&letters[k];
+  const parts=[name];
+  if(alt&&alt!==letter)parts.push("Shift for "+(secondary[alt]||alt));
+  if(letter)parts.push("Alpha for "+(letter==="ranInt("?"random integer":letter));
+  b.setAttribute("aria-label",parts.join(". "));
+}
 let idle=0;
 function resetTimer(){
   clearTimeout(idle);
@@ -47,7 +69,7 @@ function fit(){cancelAnimationFrame(nextFit);nextFit=requestAnimationFrame(fitMe
 new ResizeObserver(fit).observe(screen);
 document.fonts.ready.then(fit);
 function draw(){
-  const plain=!d.notice&&!d.prompt&&!d.menu&&!d.error&&["calc","define"].includes(d.view);
+  const plain=!d.qr&&!d.notice&&!d.prompt&&!d.menu&&!d.error&&["calc","define"].includes(d.view);
   const oldFocus=document.activeElement?.closest(".wc-panel")===panelNode;
   screen.dataset.view=d.view;
   screen.classList.toggle("wc-list-mode",!plain);
@@ -55,6 +77,7 @@ function draw(){
   if(!cw){
     screen.classList.toggle("lcd-menu-mode",!plain);
     $("alpha").classList.toggle("active",d.alpha);
+    $("alpha").setAttribute("aria-pressed",String(d.alpha));
     for(const key of document.querySelectorAll("#keys button")){
       key.classList.toggle("shift-ready",d.shift&&!!key.dataset.altkey&&key.dataset.altkey!==key.dataset.key);
     }
@@ -68,14 +91,14 @@ function draw(){
   $("calc-root-indicator").style.visibility=d.isLinear?"hidden":"";
   angle.textContent=d.s.angle[0].toUpperCase();
   status.textContent=[d.shift?"S":d.alpha?"A":"",!cw&&d.vars.M?"M":"",d.s.form==="norm"?"":d.s.form.toUpperCase(),
-    d.pending.length?"Disp":"",d.history.length&&d.view==="calc"?"▲":"",d.replay!==null?"▼":""].filter(Boolean).join(" ");
+    d.engineering?"◀ ENG ▶":d.pending.length?"Disp":"",d.history.length&&d.view==="calc"?"▲":"",d.replay!==null?"▼":""].filter(Boolean).join(" ");
   if(plain){
     panelNode.remove();
     if(cw&&!display.querySelector(".expression"))display.innerHTML='<div class="expression"></div><div class="result"></div>';
     const expr=display.querySelector(".expression"),result=display.querySelector(".result");
     const prefix=d.view==="define"?textNode(d.fn+"(x)="):"";
     const store=d.result?.store?textNode("→"+d.result.store):"";
-    expr.innerHTML=math(prefix+d.ed.html(!d.result,d.s.comma)+store);
+    expr.innerHTML=math(prefix+d.ed.html(!d.result,false)+store);
     result.innerHTML=d.result?math(d.output):"";
     if(d.mode==="statistics"&&d.ed.empty&&!d.result)result.innerHTML=math(textNode("Statistics   "+(d.isPair?"2":"1")+"-Variable"));
   }else{
@@ -131,6 +154,7 @@ window.wcEngine={
   getAngle(){return d.s.angle},
   setAngle(angle){if(["deg","rad","grad"].includes(angle)){d.s.angle=angle;draw()}},
   receive(op){
+    if(op==="ac"&&d.error&&d.view==="calc"&&d.mode==="calculate"){press(cw?"ac":"AC",true);return true}
     if(!d.calculating||d.shift||d.alpha)return false;
     press(op,true);return true;
   }

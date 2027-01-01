@@ -1,8 +1,9 @@
-import {Editor,clone} from "./editor.mjs";
-import {evaluate,domain,syntax,checked} from "./math.mjs";
-import {formatted,rational} from "./format.mjs";
-import {menus} from "./menus.mjs";
-import {apps} from "./apps.mjs";
+import {payload,split} from "./qr.mjs?v=2";
+import {Editor,clone} from "./editor.mjs?v=2";
+import {evaluate,domain,syntax,checked} from "./math.mjs?v=2";
+import {formatted,rational} from "./format.mjs?v=2";
+import {menus} from "./menus.mjs?v=2";
+import {apps} from "./apps.mjs?v=2";
 
 export const defaults=()=>({angle:"deg",io:0,form:"norm",fix:3,sci:0,norm:1,mixed:false,comma:false,groups:false,
   frequency:false,dual:true,font:0,contrast:0,timeout:10,qr:11});
@@ -28,11 +29,11 @@ export class Device {
   clearVars(){for(const v of variableNames)this.vars[v]=0}
   clear(){
     this.ed.reset();this.menus=[];this.result=null;this.error=null;this.notice=null;this.prompt=null;
-    this.shift=this.alpha=false;this.replay=null;this.undo=null;this.pending=[];this.editing=false;
+    this.shift=this.alpha=false;this.replay=null;this.undo=null;this.pending=[];this.editing=false;this.qr=null;this.engineering=false;
   }
   get menu(){return this.menus.at(-1)}
   get output(){return this.result?formatted(this.result,this.s):""}
-  get calculating(){return this.view==="calc"&&this.mode==="calculate"&&!this.menu&&!this.error&&!this.notice&&!this.prompt}
+  get calculating(){return !this.qr&&!this.engineering&&this.view==="calc"&&this.mode==="calculate"&&!this.menu&&!this.error&&!this.notice&&!this.prompt}
   get isLinear(){return this.s.io>=2}
   get isPair(){return this.modelIndex>0}
   restore(saved){
@@ -59,6 +60,7 @@ export class Device {
   normal(key){
     const alt=this.shift,alpha=this.alpha;
     this.shift=this.alpha=false;
+    if(alpha&&key==="DEL")return "undo";
     if(alpha&&letters[key])return letters[key];
     if(alt&&["left","right"].includes(key))return "jump-"+key;
     if(alt&&(this.cw?cwShift:exShift)[key])return (this.cw?cwShift:exShift)[key];
@@ -73,11 +75,26 @@ export class Device {
         if(wasOff&&this.cw){this.view="calc";this.home()}else this.go(this.mode,true);
         return;
       }
+      if(this.qr){
+        const q=this.qr,n=q.pages.length;
+        if(["right","down","page-down","exe"].includes(key)&&n>1)q.at=(q.at+1)%n;
+        else if(["left","up","page-up"].includes(key)&&n>1)q.at=(q.at+n-1)%n;
+        else this.qr=null;
+        return;
+      }
+      if(this.cw&&this.shift&&key==="x"&&!this.menu){
+        this.shift=false;const text=payload(this);
+        if(text)this.qr={pages:split(text,this.s.qr),at:0,version:this.s.qr};return;
+      }
+      if(this.cw&&this.error&&key==="shift"){this.shift=!this.shift;return}
       if(this.notice){this.notice=null;return}
       if(this.error){
         if((this.cw?["ac","back","ok","exe"]:["left","right","AC"]).includes(key)){
           this.error=null;
-          if(key==="AC"||key==="ac"){this.ed.reset();this.result=null;this.editing=false}
+          if(key==="AC"||key==="ac"){
+            if(!normalized&&this.mode==="calculate"&&this.view==="calc")this.onOperation?.("ac");
+            this.ed.reset();this.result=null;this.editing=false;this.pending=[];
+          }
           else if(key==="right"&&this.ed.at>0)this.ed.move("right",true);
         }
         return;
@@ -98,6 +115,12 @@ export class Device {
         const active=!this[key];this.shift=this.alpha=false;this[key]=active;return;
       }
       const op=normalized?key:this.normal(key);
+      if(this.engineering){
+        if(op==="left"||op==="right"){this.input(op==="left"?"reng":"eng",true);return}
+        if(["ac","back","ok","exe","format","home","settings"].includes(op))this.engineering=false;
+        if(["ok","exe","back"].includes(op))return;
+        if(this.engineering)return;
+      }
       if(op==="off"){this.clear();this.view="off";return}
       if(op==="home"||op==="menu"){this.home();return}
       if(op==="settings"){this.settings();return}
@@ -114,7 +137,7 @@ export class Device {
       if(op==="variables")return this.variables();
       if(op==="function")return this.functionMenu();
       if(op==="reset")return this.resetMenu();
-      if(op==="qr"){this.notice=["QR Code","Online service unavailable"];return}
+      if(op==="qr")return;
       if(op==="format")return this.formatMenu();
       if(op==="sto"||op==="recall"){
         if(op==="recall")return this.variables(true);
@@ -137,6 +160,9 @@ export class Device {
     this.result={value:n,format:"standard",store:v};
   }
   input(op,remote=false){
+    if(["stats","table","range"].includes(this.view)&&!this.editing){
+      this.ed.reset();this.editing=true;
+    }
     const shared=this.calculating&&(!remote)&&!["x","y","z","A","B","C","D","E","F","M",":","f(","g("].includes(op);
     if(shared)this.onOperation?.(op);
     if(op==="ac"){
@@ -161,7 +187,10 @@ export class Device {
       if(op==="eng"&&!this.result)return;
       if(!this.result)return;
       const r=this.result;
-      if(op==="sd")return this.setFormat(r.format==="standard"&&this.s.io===0||["mixed","improper","dms"].includes(r.format)?"decimal":this.s.io===0?"standard":"improper");
+      if(op==="sd"){
+        const exact=["mixed","improper","dms","exact"].includes(r.format)||r.format==="standard"&&(this.s.io<2||r.linearFraction);
+        return this.setFormat(exact?"decimal":"exact");
+      }
       if(op==="toggleMixed")return this.setFormat(r.format==="mixed"||r.format==="standard"&&this.s.mixed?"improper":"mixed");
       if(op==="fact")return this.setFormat(r.format==="prime"?"standard":"prime");
       if(op==="°′″")return this.setFormat(r.format==="dms"?"decimal":"dms");
@@ -173,7 +202,7 @@ export class Device {
       if(this.isLinear)this.ed.overwrite=!this.ed.overwrite;else this.ed.wrap=!this.ed.wrap;
       return;
     }
-    if(op==="undo"){if(this.undo){Object.assign(this.ed,this.undo);this.undo=null}return}
+    if(op==="undo"){if(this.undo&&!this.isLinear){const redo=clone(this.ed);Object.assign(this.ed,this.undo);this.undo=redo}return}
     if(this.result){
       if(op==="del")return;
       this.result=null;this.ed.reset();this.replay=null;this.pending=[];
@@ -185,11 +214,10 @@ export class Device {
   }
   setFormat(f){
     const r=this.result;if(!r||r.pair)return;
-    if(f==="exact")f="standard";
     if(f==="prime"&&(!Number.isInteger(r.value)||r.value<=1||r.value>=1e10))return;
     if(f==="dms"&&Math.abs(r.value)>=1e8)return;
     if((f==="mixed"||f==="improper")&&!rational(r.value))return;
-    r.eng=0;r.format=f;
+    this.engineering=this.cw&&f==="eng";r.eng=0;r.format=f;
   }
   execute(approx=false){
     if(this.ed.empty)return;
@@ -200,7 +228,7 @@ export class Device {
     const r=evaluate(tokens,this.context());
     if(r.pair)[this.vars.x,this.vars.y]=r.pair;
     r.format=approx||this.s.io%2?"decimal":r.dms?"dms":"standard";
-    r.linearFraction=tokens.includes("⌟");r.symbolic=!tokens.includes("Ran#");
+    r.linearFraction=tokens.includes("⌟")&&!tokens.includes(".");r.symbolic=!tokens.includes("Ran#");
     this.result=r;this.ans=r.value;this.replay=null;
     this.history.push({row:clone(this.ed.root),result:clone(r)});
     if(this.history.length>100)this.history.shift();

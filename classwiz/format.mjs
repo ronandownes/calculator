@@ -1,5 +1,5 @@
-import {ratio,decimal,sup,primeFactors,sexagesimal} from "./math.mjs";
-import {escape} from "./editor.mjs";
+import {ratio,decimal,sup,primeFactors,sexagesimal} from "./math.mjs?v=2";
+import {escape} from "./editor.mjs?v=2";
 export const textNode=s=>"<mtext>"+escape(s)+"</mtext>";
 const row=s=>"<mrow>"+s+"</mrow>";
 function fraction(top,q) {
@@ -32,6 +32,19 @@ function symbol(x){
   if(m<=1||m>999||p>999||q>999)return null;
   return sign+fraction((p>1?textNode(p):"")+"<msqrt><mn>"+m+"</mn></msqrt>",q);
 }
+function sumOfRoots(x,terms){
+  if(!terms||terms.t.length!==2||terms.q>999)return null;
+  if(terms.t.some(([r,n])=>r>999||Math.abs(n)>999))return null;
+  const y=terms.t.reduce((sum,[r,n])=>sum+n*Math.sqrt(r),0)/terms.q;
+  if(Math.abs(x-y)>1e-13*Math.abs(x))return null;
+  const parts=[...terms.t].sort(([r,a],[s,b])=>Math.sign(b)-Math.sign(a)||(r===1?-1:s===1?1:s-r));
+  const h=parts.map(([r,n],i)=>{
+    const prefix=n<0?"−":i?"+":"";
+    const coefficient=Math.abs(n)===1&&r!==1?"":Math.abs(n);
+    return textNode(prefix+coefficient)+(r===1?"":"<msqrt><mn>"+r+"</mn></msqrt>");
+  }).join("");
+  return fraction(h,terms.q);
+}
 export function formatted(result,s){
   const {value:x,format,eng,pair,polar}=result;
   if(pair)return textNode((polar?"r=":"x=")+decimal(pair[0],s)+(polar?"  θ=":"  y=")+decimal(pair[1],s));
@@ -44,11 +57,12 @@ export function formatted(result,s){
     if(s.comma)out=out.replace(".",",");
     return textNode(out+"×10"+sup(exponent));
   }
-  if(format==="mixed"||format==="improper"||format==="standard"&&(s.io===0||result.linearFraction)){
-    const h=exact(x,format==="mixed"||format==="standard"&&s.mixed,s.io>=2);
+  const auto=format==="standard"||format==="exact";
+  if(format==="mixed"||format==="improper"||auto&&(s.io<2||result.linearFraction||format==="exact")){
+    const h=exact(x,format==="mixed"||auto&&s.mixed,s.io>=2);
     if(h)return h;
-    if(s.io===0&&format==="standard"&&result.symbolic!==false){
-      const z=symbol(x);if(z)return z;
+    if(s.io<2&&auto&&result.symbolic!==false){
+      const z=sumOfRoots(x,result.terms)||symbol(x);if(z)return z;
     }
   }
   return textNode(decimal(x,s));

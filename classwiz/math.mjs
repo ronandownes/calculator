@@ -1,3 +1,4 @@
+import {radical,combine} from "./radicals.mjs?v=2";
 // The keypad supplies tokens, never JavaScript. Keep the calculator's priorities
 // separate from JavaScript's (notably unary minus and implied multiplication).
 export const syntax = () => { throw Error("Syntax ERROR") };
@@ -36,7 +37,13 @@ function counting(n,r,combine) {
   return Math.round(v);
 }
 export function rounded(x,s) {
-  return Number(s.form==="fix"?x.toFixed(s.fix):x.toPrecision(s.form==="sci"?(s.sci||10):10));
+  if(s.form==="fix"&&Math.abs(x)<1e10){
+    // Shift decimal digits before rounding so a tie such as 2.675 rounds
+    // away from zero even when its binary representation lies just below.
+    const [digits,e]=Math.abs(x).toExponential(14).split("e");
+    if(+e+s.fix<15)return Math.sign(x)*Math.round(Number(digits+"e"+(+e+s.fix)))/10**s.fix;
+  }
+  return s.form==="fix"?x:Number(x.toPrecision(s.form==="sci"?(s.sci||10):10));
 }
 export function decimal(x,s) {
   const sci=s.form==="sci", fix=s.form==="fix", v=rounded(checked(x),s), a=Math.abs(v);
@@ -89,7 +96,9 @@ function apply(f,args,ctx) {
     case "asin": case "acos": case "atan": return Math[f](a)/t;
     case "sinh": case "cosh": case "tanh": case "asinh": case "acosh": case "atanh":
     case "sqrt": case "cbrt": case "abs": case "exp": return Math[f](a);
-    case "log": case "logbase": return b===undefined?Math.log10(a):Math.log(b)/Math.log(a);
+    case "log": case "logbase":
+      if(a<=0||b!==undefined&&(a===1||b<=0))domain();
+      return b===undefined?Math.log10(a):Math.log(b)/Math.log(a);
     case "ln": return Math.log(a);
     case "root": return power(b,1/a);
     case "rnd": return rounded(a,s);
@@ -112,7 +121,12 @@ const suffix=new Set(["!","%","°","ʳ","ᵍ","²","³","⁻¹","°′″","ŷ",
 const digit=t=>typeof t==="string"&&/^[0-9.]$/.test(t);
 const variable=t=>typeof t==="string"&&/^[A-FMxyz]$/.test(t);
 export function evaluate(tokens,ctx) {
-  let pos=0;
+  let pos=0,last=null;
+  const track=tokens.some(t=>["sqrt(","sin(","cos(","tan("].includes(t));
+  function atom(x,root=false){
+    const r=ratio(root?x*x:x,10000);
+    return r&&radical(r,root,Math.sign(x));
+  }
   const peek=()=>tokens[pos], take=()=>tokens[pos++];
   function number() {
     let v="";
@@ -123,7 +137,12 @@ export function evaluate(tokens,ctx) {
   function primary() {
     const tok=take();
     if (digit(tok)) {pos--;return number()}
-    if (tok==="−"||tok==="neg"||tok==="+") return (tok==="+"?1:-1)*parse(50);
+    if (tok==="−"||tok==="neg"||tok==="+"){
+      const v=parse(50);
+      if(tok==="+")return v;
+      if(track)last=combine(atom(-1),"×",last);
+      return -v;
+    }
     if (tok==="Ans") return ctx.ans;
     if (tok==="π") return Math.PI;
     if (tok==="e") return Math.E;
@@ -136,12 +155,16 @@ export function evaluate(tokens,ctx) {
       if (peek()===")") take();
       else if (pos!==tokens.length) syntax();
       if (tok==="(") return args.length===1?args[0]:syntax();
-      return checked(apply(tok.slice(0,-1),args,ctx));
+      const v=checked(apply(tok.slice(0,-1),args,ctx));
+      if(track)last=atom(v,["sqrt(","sin(","cos(","tan("].includes(tok)&&v!==0);
+      return v;
     }
     syntax();
   }
   function parse(min) {
+    last=null;
     let a=checked(primary());
+    let terms=track?last||atom(a):null;
     while (pos<tokens.length) {
       let op=peek();
       if (op===")"||op===","||op===":") break;
@@ -159,16 +182,22 @@ export function evaluate(tokens,ctx) {
           }
         } else if (/^[xŷ]/.test(op)) a=ctx.predict(op,a);
         else a*=unit({"°":"deg","ʳ":"rad","ᵍ":"grad"}[op])/unit(ctx.settings.angle);
-        a=checked(a);continue;
+        a=checked(a);
+        if(track)terms=["²","³","⁻¹"].includes(op)?combine(terms,"^",atom({"²":2,"³":3,"⁻¹":-1}[op])):atom(a);
+        continue;
       }
       if (!Object.hasOwn(opPriority,op)) op="implicit";
       const p=opPriority[op];
       if (p<min) break;
       if (op!=="implicit") take();
       const b=parse(p+1);
+      if(track)terms=combine(terms,op,last);
       switch(op){
-        case "+":a+=b;break;
-        case "−":a-=b;break;
+        case "+":case "−":{
+          const y=op==="+"?b:-b;
+          a=Math.abs(a+y)<=Number.EPSILON*2*Math.max(Math.abs(a),Math.abs(y))?0:a+y;
+          break;
+        }
         case "÷":a/=b;break;
         case "⌟":
           if (peek()==="⌟"){take();a+=b/parse(61)} else a/=b;
@@ -180,9 +209,10 @@ export function evaluate(tokens,ctx) {
       }
       a=checked(a);
     }
+    last=terms;
     return a;
   }
   const value=parse(0);
   if (pos!==tokens.length) syntax();
-  return {value:checked(value),pair:ctx.pair,polar:ctx.polar,dms:ctx.dms};
+  return {value:checked(value),terms:last,pair:ctx.pair,polar:ctx.polar,dms:ctx.dms};
 }

@@ -1,6 +1,6 @@
-import {rational} from "./format.mjs";
-import {one,two,coeff} from "./statistics.mjs";
-import {label} from "./editor.mjs";
+import {rational} from "./format.mjs?v=2";
+import {one,two,coeff} from "./statistics.mjs?v=2";
+import {label} from "./editor.mjs?v=2";
 const hyper=["sinh(","cosh(","tanh(","asinh(","acosh(","atanh("];
 const trig=["sin(","cos(","tan(","asin(","acos(","atan("];
 const symbols={"%":"%","!":"Factorial(!)",P:"Permutation(P)","Cₙ":"Combination(C)","Ran#":"Random Number","ranInt(":"Random Integer",

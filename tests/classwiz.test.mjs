@@ -120,3 +120,64 @@ for(const [i,f] of [null,x=>2+3*x,x=>2+3*x+4*x*x,x=>2+3*Math.log(x),x=>2*Math.ex
     near(data.a,2);near(data.b,3);near(predict(data,i,"ŷ",2.5),f(2.5));near(predict(data,i,"x̂",f(2.5)),2.5);
   });
 }
+test("EX undo and redo with ALPHA DEL",()=>{
+  const d=ex("4 2 alpha DEL");assert.deepEqual(d.ed.tokens(),["4"]);tap(d,"alpha DEL =");assert.equal(d.ans,42);
+});
+test("EX S⇔D restores an exact root in MathI/DecimalO",()=>{
+  const d=ex("shift angle 1 2 sqrt 2 =");assert.match(d.output,/1.414213562/);
+  tap(d,"sd");assert.match(d.output,/msqrt/);tap(d,"sd");assert.match(d.output,/1.414213562/);
+});
+test("EX LineI/LineO distinguishes division from a fraction and a decimal input",()=>{
+  const d=ex("shift angle 1 3 1 ÷ 3 =");assert.match(d.output,/0.33333/);
+  tap(d,"sd");assert.match(d.output,/1⌟3/);tap(d,"sd");assert.match(d.output,/0.33333/);
+  tap(d,"1 frac 3 =");assert.match(d.output,/1⌟3/);
+  tap(d,"1 frac 3 + 0 . 5 =");assert.match(d.output,/0.83333/);
+});
+test("CW engineering arrows move in powers of three",()=>{
+  const d=cw("1 2 3 4 exe format up up ok");assert.ok(d.engineering);assert.match(d.output,/1.234×10³/);
+  tap(d,"right");assert.match(d.output,/1234×10⁰/);tap(d,"left left");assert.match(d.output,/0.001234×10⁶/);
+  tap(d,"back");assert.ok(!d.engineering);assert.match(d.output,/0.001234×10⁶/);
+});
+test("CW QR represents the current calculation and Back returns to it",()=>{
+  const d=cw("9 exe 1 ÷ 3 exe shift x");assert.ok(d.qr);assert.match(panel(d),/<svg/);
+  assert.match(d.qr.pages[0],/^1÷3 = 0\.3333333333/);
+  tap(d,"back");assert.equal(d.qr,null);assert.equal(d.ans,1/3);
+});
+test("CW QR version 3 splits long data and cycles through the pages",()=>{
+  const d=cw("home right ok ok");d.s.qr=3;
+  tap(d,"1 2 3 4 5 6 7 8 exe ".repeat(9)+"shift x");assert.ok(d.qr.pages.length>1);
+  tap(d,"left");assert.equal(d.qr.at,d.qr.pages.length-1);
+  tap(d,"right back");assert.equal(d.qr,null);assert.equal(d.rows.length,9);
+});
+test("CW catalog operation starts editing a statistics cell",()=>{
+  const d=cw("home right ok ok catalog down down ok ok − 2 exe");
+  assert.equal(d.rows[0].x,2);
+});
+test("CW shows decimal inputs as exact fractions in MathI/MathO",()=>{
+  const d=cw("0 . 1 + 0 . 2 exe");assert.match(d.output,/mfrac.*>3<.*>10</);
+});
+for(const [model,run,exe] of [["EX",ex,"="],["CW",cw,"exe"]]){
+  test(model+" two distinct square roots",()=>{
+    assert.match(run("sqrt 2 right + sqrt 3 "+exe).output,/msqrt.*>3<.*\+.*msqrt.*>2</);
+  });
+  test(model+" expansion and collection of square roots",()=>{
+    const d=run("( sqrt 2 right + 2 ) × sqrt 3 "+exe);
+    near(d.ans,Math.sqrt(6)+2*Math.sqrt(3));assert.match(d.output,/>6<.*\+2.*>3</);
+    tap(d,"sqrt 8 right − sqrt 2 "+exe);assert.match(d.output,/msqrt.*>2</);
+  });
+  test(model+" rationalise denominator",()=>{
+    const d=run("1 ÷ ( sqrt 3 right + sqrt 2 right ) "+exe);
+    assert.match(d.output,/>3<.*−.*>2</);
+  });
+  test(model+" subtraction cancels decimal noise",()=>assert.equal(run("0 . 3 − 0 . 2 − 0 . 1 "+exe).ans,0));
+  test(model+" a small nonzero number is retained",()=>assert.equal(run("0 . 0 0 0 0 0 1 "+exe).ans,1e-6));
+}
+test("Fix 2 rounds halfway values away from zero",()=>{
+  const s={...cw().s,form:"fix",fix:2};
+  assert.equal(decimal(2.675,s),"2.68");assert.equal(decimal(-1.005,s),"−1.01");
+});
+test("EX presents 1 before the surd",()=>assert.match(ex("sqrt 2 right + 1 =").output,/>1<.*\+.*msqrt.*>2</));
+test("EX clears linked calculate errors without feeding back",()=>{
+  const d=ex("1 ÷ 0 ="),events=[];d.onOperation=k=>events.push(k);tap(d,"AC");assert.deepEqual(events,["ac"]);
+  const other=cw("1 ÷ 0 exe");other.onOperation=k=>events.push(k);other.press("ac",true);assert.equal(events.length,1);assert.equal(other.error,null);
+});

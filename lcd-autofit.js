@@ -70,8 +70,11 @@
    const message=sci?null:display.querySelector(".mini");
    const usable=Math.max(8,room-(message?.offsetHeight||0)-4);
    const both=hasResult&&hasExpr;
-   fit(expr,width,both?Math.floor(usable*.48):usable, sci?67:64);
-   if(result)fit(result,width,both?Math.floor(usable*.52):usable,sci?70:67);
+   const inputStack=!!expr.querySelector("mfrac"),outputStack=!!result?.querySelector("mfrac");
+   const share=inputStack===outputStack ? .47 : inputStack ? .61 : .36;
+   const inputRoom=both?Math.floor(usable*share):usable;
+   fit(expr,width,inputRoom,sci?58:56);
+   if(result)fit(result,width,both?usable-expr.offsetHeight:usable,sci?70:67);
    display.scrollTop=0;display.scrollLeft=0;
  }
  function schedule(){if(!pending){pending=true;requestAnimationFrame(refresh)}}
