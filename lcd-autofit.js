@@ -70,8 +70,8 @@
    const message=sci?null:display.querySelector(".mini");
    const usable=Math.max(8,room-(message?.offsetHeight||0)-4);
    const both=hasResult&&hasExpr;
-   fit(expr,width,both?Math.floor(usable*.48):usable, sci?60:54);
-   if(result)fit(result,width,both?Math.floor(usable*.52):usable,sci?62:56);
+   fit(expr,width,both?Math.floor(usable*.48):usable, sci?67:64);
+   if(result)fit(result,width,both?Math.floor(usable*.52):usable,sci?70:67);
    display.scrollTop=0;display.scrollLeft=0;
  }
  function schedule(){if(!pending){pending=true;requestAnimationFrame(refresh)}}

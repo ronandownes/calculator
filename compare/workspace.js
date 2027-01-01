@@ -216,7 +216,7 @@ function refresh(item){
  const modeName=sci?(isMenu?"Menu":"Calculate"):({home:"Home",menu:"Menu",stats:"Statistics",table:"Table",box:"Math Box"})[hint]||(isMenu?"Menu":"Calculate");
  item.panel.querySelector(".wc-display-mode").textContent=modeName;
  item.menu.hidden=!isMenu;item.expression.hidden=isMenu;item.result.hidden=isMenu;
- if(isMenu){cloneInto(screen,item.menu);item.menu.querySelectorAll(".wc-physical-lesson").forEach(n=>n.remove());}
+ if(isMenu){cloneInto(screen,item.menu);item.menu.querySelectorAll(".status,.expression,.result").forEach(n=>n.remove());item.menu.querySelectorAll(".wc-physical-lesson").forEach(n=>n.remove());}
  else{cloneInto(expr,item.expression);cloneInto(result,item.result);}
  showRounding(item);
  fitText(item);

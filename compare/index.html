@@ -93,7 +93,7 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
 .wc-focus-buttons{display:flex;gap:3px;flex-wrap:wrap}.wc-focus-buttons button{font:600 12px Arial;padding:5px 8px;border:1px solid #b7c1ca;border-radius:4px;background:white;color:#30465b;cursor:pointer}.wc-focus-buttons button[aria-pressed="true"]{background:#30465b;color:white}#focusBoth[hidden]{display:none!important}
 </style><link rel="stylesheet" href="workspace.css?v=3">
 <link rel="stylesheet" href="normal-pane.css?v=1">
-<script defer src="../resource-menu.js?v=20261130-2"></script></head>
+<script defer src="../resource-menu.js?v=20261130-2"></script><link rel="stylesheet" href="../classwiz/display.css?v=1"></head>
 <body>
 <header class="minimized">
  <div class="top">
@@ -123,11 +123,11 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
 <main class="panels mode-both" id="panels" aria-label="Calculator comparison">
  <section class="pane" id="scientific-pane">
   <div class="pane-head"><h2>Scientific calculator</h2><button class="focus-view" type="button" data-focus-view="scientific" aria-label="Show only scientific calculator" title="Focus scientific calculator">⛶</button></div>
-  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=26&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="scientific" title="Interactive scientific calculator" src="../?view=scientific&amp;compare=31&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
  <section class="pane" id="menu-pane">
   <div class="pane-head"><h2>Menu-driven calculator</h2><button class="focus-view" type="button" data-focus-view="menu" aria-label="Show only menu-driven calculator" title="Focus menu-driven calculator">⛶</button></div>
-  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=24&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
+  <iframe id="menu" title="Interactive menu-driven calculator" src="../menu/?compare=31&amp;skin=dark" loading="eager" allow="fullscreen"></iframe>
  </section>
  <aside id="normal-pane" aria-label="Standard normal probabilities" hidden></aside>
 </main>
@@ -229,7 +229,7 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
    if(!["deg","rad","grad"].includes(unit))return;
    if(unit!==lastAngle[kind]){
      lastAngle[kind]=unit;
-     if(sync){chosenAngle=unit;for(const k of Object.keys(frames))if(k!==kind)applyAngle(k,unit);}
+     chosenAngle=null;
    }
    refreshAngle();
  }
@@ -371,146 +371,19 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
  }
  document.getElementById("reset").addEventListener("click",()=>clearWork("both"));
  panels.addEventListener("wc-clear-request",e=>clearWork(e.detail));
- function kindEvent(kind,event){
-   if(event.defaultPrevented&&event.type==="click")return null;
-   const doc=frames[kind].contentDocument;
-   if(event.type==="click"){
-     const el=event.target?.closest?.("button")||null;
-     if(!el||!doc.contains(el))return null;
-     if(kind==="scientific"){
-       if(el.closest("#nav")&&frames.scientific.contentWindow.calculatorTemplateState){
-         const arrow=el.dataset.nav;
-         if(arrow==="right"||arrow==="down")return "fraction-next";
-         if(arrow==="left"||arrow==="up")return "fraction-prev";
-       }
-       if(el.id==="shift"||el.id==="alpha"||el.id==="on")return null;
-       if(!el.closest("#keys"))return null;
-       const shifted=doc.getElementById("shift")?.classList.contains("active")||false;
-       const key=shifted?(el.dataset.altkey||el.dataset.key):el.dataset.key;
-       return shifted&&key==="="?"approx":sciToAction(key);
-     }
-     if(el.dataset.cmd==="shift")return null;
-     if(el.closest(".cw-dpad")&&frames.menu.contentWindow.menuFractionState){
-       if(el.dataset.cmd==="right"||el.dataset.cmd==="down")return "fraction-next";
-       if(el.dataset.cmd==="back"||el.dataset.cmd==="up")return "fraction-prev";
-     }
-     if(!el.closest(".cw-upper-keys,.cw-number-keys"))return null;
-     if(!doc.getElementById("display")?.querySelector(".expression"))return null;
-     const shifted=doc.body.classList.contains("shift-active");
-     return menuToAction(el.dataset.cmd,shifted);
-   }
-   if(event.type==="keydown"){
-     if(event.ctrlKey||event.metaKey||event.altKey||
-       ["INPUT","TEXTAREA","SELECT"].includes(doc.activeElement?.tagName))return null;
-     const key=event.key;
-     const activeEditor=kind==="scientific"
-       ?frames.scientific.contentWindow.calculatorTemplateState
-       :frames.menu.contentWindow.menuFractionState;
-     if(activeEditor&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(key))
-       return ["ArrowRight","ArrowDown"].includes(key)?"fraction-next":"fraction-prev";
-     const normal={"*":"×","/":"÷","-":"−","Enter":"=","Backspace":"DEL"};
-     const cmd=normal[key]||key;
-     if(!/^[0-9.]$/.test(cmd)&&!["+","−","×","÷","(",")","^","=","DEL"].includes(cmd))return null;
-     if(kind==="scientific")return sciToAction(cmd);
-     if(!doc.getElementById("display")?.querySelector(".expression"))return null;
-     return menuToAction(cmd==="="? "exe":cmd==="DEL"?"del":cmd,doc.body.classList.contains("shift-active"));
-   }
-   return null;
- }
- function sciToAction(key){
-   if(!key)return null;
-   const safe=new Set(["0","1","2","3","4","5","6","7","8","9",".","+","−","×","÷","(",")","^","sqrt","square","cube","cbrt","inversepower","sin","cos","tan","asin","acos","atan","log","ln","exp","pow10","ans","pi","frac","=","AC","DEL"]);
-   return safe.has(key)?key:null;
- }
- function menuToAction(cmd,shifted){
-   if(!cmd)return null;
-   if(shifted){
-     if(cmd==="exe")return "approx";
-      const specials={"7":"pi","sin":"asin","cos":"acos","tan":"atan","sqrt":"cbrt","square":"log","power":"inversepower","log":"ln","ln":"exp"};
-     if(specials[cmd])return specials[cmd];
-     // The menu software treats the remaining shifted digits as normal digits,
-     // but specialist shifted functions remain unsupported.
-     if(/^[0-9.]$/.test(cmd))return cmd;
-     return null;
-   }
-   const equivalent={"exe":"=","ac":"AC","del":"DEL","power":"^","fraction":"frac"};
-   const key=equivalent[cmd]||cmd;
-   const safe=new Set(["0","1","2","3","4","5","6","7","8","9",".","+","−","×","÷","(",")","^","sqrt","square","sin","cos","tan","ans","frac","AC","DEL","="]);
-   return safe.has(key)?key:null;
- }
- function sequenceFor(kind,action){
-   if(action==="approx")return ["SHIFT",kind==="scientific"?"=":"exe"];
-    if(action==="fraction-next")return ["NEXT"];
-   if(action==="fraction-prev")return ["PREV"];
-   if(kind==="scientific"){
-     const shifted={asin:"sin",acos:"cos",atan:"tan",cbrt:"sqrt",exp:"ln",pi:"tenexp"};
-     if(shifted[action])return ["SHIFT",shifted[action]];
-     return ({AC:["AC"],DEL:["DEL"],"=":["="],inversepower:["inversepower"],cube:["cube"]})[action]
-       || [action];
-   }
-   const shifted={asin:"sin",acos:"cos",atan:"tan",cbrt:"sqrt",log:"square",ln:"log",inversepower:"power",exp:"ln",pi:"7"};
-   if(shifted[action])return ["SHIFT",shifted[action]];
-   if(action==="cube")return ["power","3"];
-   if(action==="pow10")return null;
-   return ({AC:["ac"],DEL:["del"],"=":["exe"],"^":["power"],frac:["fraction"]})[action]||[action];
- }
- async function press(kind,cmd){
-   const doc=frames[kind].contentDocument;
-   if(!doc)return false;
-   let button;
-   if(cmd==="SHIFT"){
-     button=kind==="scientific"?doc.getElementById("shift"):doc.querySelector('.cw-functions [data-cmd="shift"]');
-   }else if(cmd==="NEXT"||cmd==="PREV"){
-     const direction=cmd==="NEXT"?"right":"left";
-     button=kind==="scientific"
-       ?doc.querySelector('#nav button[data-nav="'+direction+'"]')
-       :doc.querySelector('.cw-dpad button[data-cmd="'+(direction==="left"?"back":"right")+'"]');
-   }else if(kind==="scientific"){
-     button=doc.querySelector('#keys button[data-key="'+CSS.escape(cmd)+'"]');
-   }else{
-     button=doc.querySelector('.cw-upper-keys button[data-cmd="'+CSS.escape(cmd)+'"],.cw-number-keys button[data-cmd="'+CSS.escape(cmd)+'"]');
-   }
-   if(!button)return false;
-   suppressed=true;
-   try{button.click();}finally{suppressed=false;}
-   return true;
- }
  let suppressed=false;
- async function mirror(from,action,stamp){
-   const to=from==="scientific"?"menu":"scientific";
-   if(!ready[to])return status("The other calculator is still loading.");
-   // Don't mirror trigonometry if one machine is in radians and the other in degrees.
-   if(["sin","cos","tan","asin","acos","atan"].includes(action)){
-     const a=frames.scientific.contentDocument.getElementById("mode")?.textContent.trim()[0];
-     const b=frames.menu.contentDocument.getElementById("angle")?.textContent.trim()[0];
-     if(a&&b&&a!==b)return status("Angle units differ. Set both calculators to the same units before comparing trigonometry.");
-   }
-   if(to==="menu"&&!frames.menu.contentDocument.getElementById("display")?.querySelector(".expression")){
-     return status("Menu calculator is outside Calculate mode. Choose HOME → Calculate, or Clear both.");
-   }
-   if(action.startsWith("fraction-")){
-     const active=to==="scientific"?frames.scientific.contentWindow.calculatorTemplateState:
-       frames.menu.contentWindow.menuFractionState;
-     if(!active)return status("Fraction navigation is available once a fraction template is open on both calculators.");
-   }
-   const steps=sequenceFor(to,action);
-   if(!steps?.length)return status("That function stays independent: no reliable equivalent key sequence.");
-   const targetDoc=frames[to].contentDocument;
-   const targetShift=to==="scientific"
-     ?targetDoc.getElementById("shift")?.classList.contains("active")
-     :targetDoc.body.classList.contains("shift-active");
-   // Don't let a previous, unused SHIFT selection turn a copied digit into another operation.
-   if(targetShift)await press(to,"SHIFT");
-   for(let i=0;i<steps.length;i++){
-     const found=await press(to,steps[i]);
-     if(!found)return status("The equivalent "+action+" key is not available on the "+to+" calculator.");
-     if(i<steps.length-1)await delay(135);
-   }
-   record(to,steps);
-    highlight(to,action);
-    showOutputs();
-   status((from==="scientific"?"Scientific":"Menu-driven")+" → "+(to==="scientific"?"Scientific":"Menu-driven")+": "+action+
-     (steps.length>1?" ("+steps.map(x=>x==="SHIFT"?"SHIFT":x).join(" then ")+")":""));
+ // A calculator emits an operation only after its own keyboard, SHIFT state and
+ // active app have interpreted it. Never replay a menu shortcut as a digit.
+ function displayKey(kind,op){
+   const ex=kind==="scientific";
+   const key=({"²":"square","³":"cube","⁻¹":"inversepower","π":"pi","Ans":"ans","neg":"negate",
+     "°′″":"dms",power:"^",exe:"=",ok:"=",ac:"AC",del:"DEL",tenexp:ex?"tenexp":"exp10",logbase:ex?"logbase":"log"})[op]||op.replace(/\($/,"");
+   const alt=ex?{pi:"tenexp",cbrt:"sqrt",asin:"sin",acos:"cos",atan:"tan",approx:"=",exp:"ln",ten:"log","!":"inversepower",mixed:"frac"}:
+     {pi:"7",cbrt:"sqrt",asin:"sin",acos:"cos",atan:"tan",approx:"exe",ln:"log",inversepower:"power",mixed:"fraction",negate:"−",dms:"+",e:"8"};
+   if(!ex&&op==="log(")return ["SHIFT","square"];
+   if(!ex&&key==="cube")return ["power","3","right"];
+   if(alt[key])return ["SHIFT",alt[key]];
+   return [ex?key:({AC:"ac",DEL:"del","=":"exe",frac:"fraction","^":"power"})[key]||key];
  }
  function observe(kind){
    const frame=frames[kind],doc=frame.contentDocument;
@@ -534,27 +407,19 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
      event.preventDefault();event.stopImmediatePropagation();
      chooseView(relative==="menu"?"menu":relative==="compare"?"both":dest.searchParams.get("view")==="scientific"?"scientific":"both");
    },true);
-    // Capturing input avoids modifying the calculators' existing calculation engines.
-   const relay=event=>{
-     if(suppressed||event.repeat)return;
-     // Calculator keyboard handlers consume digits and Enter even with a focused key.
-     const action=kindEvent(kind,event);
-     if(!action){
-       const button=event.type==="click"&&event.target?.closest?.("#keys button[data-key],.cw-upper-keys button[data-cmd],.cw-number-keys button[data-cmd]")||null;
-       if(button)status("That specialist key is independent; the other calculator was not changed.");
-       return;
-     }
-     sourceFocus(kind);
-      highlight(kind,action);
-      record(kind,sequenceFor(kind,action)||[action]);
+   doc.addEventListener("wc-operation",event=>{
+     if(suppressed)return;
+     const op=event.detail,to=kind==="scientific"?"menu":"scientific";
+     const keys=displayKey(kind,op);
+     sourceFocus(kind);highlight(kind,keys.at(-1));record(kind,keys);
      requestAnimationFrame(showOutputs);
-     if(!sync)return;
-     const token=++serial;
-     pending=pending.then(()=>mirror(kind,action,token)).catch(e=>status("Mirroring paused: "+e.message));
-   };
-   // Window capture runs before the structured-entry editor can stop propagation.
-   doc.defaultView.addEventListener("click",relay,true);
-   doc.defaultView.addEventListener("keydown",relay,true);
+     if(!sync||!ready[to]||mode!=="both")return;
+     if(["fact","sd","toggleMixed","eng","reng","undo","ins","Ran#","ranInt("].includes(op))return;
+     if(readAngle(to)!==readAngle(kind)&&/^(a?sin|a?cos|a?tan|Pol|Rec)\(/.test(op))return status("The angle units differ. Use Angle above to set both.");
+     if(!frames[to].contentWindow.wcEngine?.receive(op))return;
+     const target=displayKey(to,op);
+     record(to,target);highlight(to,target.at(-1));
+   });
    // Make each calculator larger in a narrow classroom panel and let it scroll vertically.
    const rail=doc.getElementById(kind==="scientific"?"toggleCalculatorRail":"menuRailToggle");
    if(rail&&rail.getAttribute("aria-expanded")!=="false")rail.click();
@@ -590,6 +455,6 @@ header:not(.minimized) .sub,header:not(.minimized) .dual-sequence{display:none}
  chooseView(["both","scientific","menu"].includes(location.hash.slice(1))?location.hash.slice(1):"both");
 })();
 </script>
-<script src="workspace.js?v=15"></script>
+<script src="workspace.js?v=16"></script>
 <script type="module" src="normal-pane.js?v=1"></script>
 </body></html>
